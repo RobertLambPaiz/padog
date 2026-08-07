@@ -132,6 +132,7 @@ const PRODUCTS = [
     badge_en: "PRO HARNESS ☁️",
     imgUrl: "img/cj_real_harness.jpg",
     cjSku: "CJPH3041658",
+    cjVid: "2085294124968763394",
     desc_es: "Arnés ergonómico de nylon con costuras reflectivas, broche metálico para cinturón de auto y manija de control rápido superior.",
     desc_en: "Ergonomic nylon harness with reflective stitching, car seatbelt buckle clip, and quick control top handle."
   },
@@ -148,6 +149,7 @@ const PRODUCTS = [
     badge_en: "TOP HYDRATION 💧",
     imgUrl: "img/cj_real_water_bottle.jpg",
     cjSku: "CJYD3038269",
+    cjVid: "2608050713071626200",
     desc_es: "Botella plegable que se convierte en bebedero portátil en segundos — ideal para llevar agua en cada paseo.",
     desc_en: "Foldable bottle that becomes a portable water bowl in seconds — perfect for every walk."
   },
@@ -164,6 +166,7 @@ const PRODUCTS = [
     badge_en: "STAR TOOL 🧹",
     imgUrl: "img/cj_real_paw_cleaner.jpg",
     cjSku: "CJSP3039849",
+    cjVid: "2085205202347548674",
     desc_es: "Vaso limpiapatas con cerdas de silicona de 360°. Elimina lodo y tierra de las patas en segundos tras el paseo.",
     desc_en: "360° silicone bristle paw washer cup. Removes mud and dirt from paws in seconds after walks."
   },
@@ -180,6 +183,7 @@ const PRODUCTS = [
     badge_en: "PORTABLE DUO 🎒",
     imgUrl: "img/cj_real_dual_bowls.jpeg",
     cjSku: "CJYD3040266",
+    cjVid: "2608060547081600200",
     desc_es: "Set plegable con comedero de agua y de comida en uno solo — un solo accesorio para cada salida.",
     desc_en: "Foldable set with a water bowl and a food bowl in one — a single accessory for every outing."
   },
@@ -196,6 +200,7 @@ const PRODUCTS = [
     badge_en: "ANTI-CHOKING 🥗",
     imgUrl: "img/cj_real_slow_bowl.jpg",
     cjSku: "CJYD3033674",
+    cjVid: "2608040336031618300",
     desc_es: "Plato de cerámica con relieves anti-ahogo. Obliga a comer más despacio y previene el vómito por comer rápido.",
     desc_en: "Ceramic bowl with anti-choking ridges. Slows down eating and helps prevent gulping-related vomiting."
   },
@@ -212,6 +217,7 @@ const PRODUCTS = [
     badge_en: "TOUGH NYLON 🏃",
     imgUrl: "img/cj_real_leash.jpg",
     cjSku: "CJYD3040274",
+    cjVid: "2608060551221618000",
     desc_es: "Correa de nylon resistente con enganche firme, pensada para paseos largos sin que se deshilache o se suelte.",
     desc_en: "Sturdy nylon leash with a secure clip, built for long walks without fraying or coming loose."
   },
@@ -228,6 +234,7 @@ const PRODUCTS = [
     badge_en: "UV PROTECTION 🕶️",
     imgUrl: "img/cj_real_goggles.jpg",
     cjSku: "CJPG3038979",
+    cjVid: "2084948428033937410",
     desc_es: "Lente transparente que protege del sol, el viento y la tierra en moto, auto o senderismo, sin taparle la vista.",
     desc_en: "Clear lens that shields eyes from sun, wind, and dust on rides or hikes, without blocking their vision."
   },
@@ -244,6 +251,7 @@ const PRODUCTS = [
     badge_en: "SAFE GRINDING 🔦",
     imgUrl: "img/cj_real_nail_grinder.jpg",
     cjSku: "CJNP3039444",
+    cjVid: "2085182559850385410",
     desc_es: "Esmeril eléctrico y silencioso con luz que ayuda a ver mejor la vena, para limar la uña sin el riesgo de un corte.",
     desc_en: "Quiet electric grinder with a light that helps you see the quick, filing the nail without the risk of a cut."
   },
@@ -260,6 +268,7 @@ const PRODUCTS = [
     badge_en: "ANTI-SHED BRUSH 🧹",
     imgUrl: "img/cj_real_groom_brush.jpg",
     cjSku: "CJHR3026512",
+    cjVid: "2083289228909867010",
     desc_es: "Cepillo ergonómico con puntas suaves que sacan el pelo suelto sin lastimar la piel, con botón de limpieza rápida.",
     desc_en: "Ergonomic brush with soft pins that lift loose fur without hurting the skin, with a quick self-clean button."
   },
@@ -276,6 +285,7 @@ const PRODUCTS = [
     badge_en: "FRESH BREATH 🦷",
     imgUrl: "img/cj_real_toothpaste.jpg",
     cjSku: "CJSP3039720",
+    cjVid: "2085196564080005121",
     desc_es: "Pasta dental enzimática pensada para el gusto y la boca del perro. Remueve el sarro y combate el mal aliento.",
     desc_en: "Enzymatic toothpaste made for a dog's mouth and taste. Removes tartar and freshens breath."
   },
@@ -292,6 +302,7 @@ const PRODUCTS = [
     badge_en: "HIKING 🎒",
     imgUrl: "img/cj_real_foldable_mat.jpeg",
     cjSku: "CJYD3037946",
+    cjVid: "2608050627001610800",
     desc_es: "Manta acolchada e impermeable de las cuatro estaciones. Se pliega en segundos para viajes y descansos al aire libre.",
     desc_en: "Padded, waterproof four-season mat. Folds up in seconds for trips and outdoor rest stops."
   },
@@ -308,6 +319,7 @@ const PRODUCTS = [
     badge_en: "35% OFF BUNDLE ☁️",
     imgUrl: "img/cj_real_harness.jpg",
     cjSku: "COMBO-1,2,3,7",
+    cjVid: ["2085294124968763394", "2608050713071626200", "2085205202347548674", "2084948428033937410"],
     desc_es: "El kit completo de aventura. Incluye Arnés Táctico Pro + Botella HydroGo + Limpiapatas PawClean + Lentes SunShield.",
     desc_en: "The ultimate dog adventure kit. Includes Pro Tactical Harness + HydroGo Bottle + PawClean Cup + SunShield Goggles."
   }
@@ -528,6 +540,19 @@ function renderProducts() {
   }).join("");
 }
 
+// Fires an event to whichever ad pixels are actually loaded (they no-op
+// safely if a real ID hasn't been set yet in index.html). Deliberately
+// never called with a "Purchase"-type event — see the note in index.html.
+function trackEvent(metaName, tiktokName, gaName, params) {
+  try {
+    if (typeof fbq === 'function' && metaName) fbq('track', metaName, params);
+    if (typeof ttq !== 'undefined' && tiktokName) ttq.track(tiktokName, params);
+    if (typeof gtag === 'function' && gaName) gtag('event', gaName, params);
+  } catch (e) {
+    // Tracking must never break the actual purchase flow.
+  }
+}
+
 function addToCart(productId) {
   const product = PRODUCTS.find(p => p.id === productId);
   if (!product) return;
@@ -543,6 +568,13 @@ function addToCart(productId) {
   const name = product[`name_${currentLang}`] || product.name_es;
   showToast(currentLang === 'es' ? `¡${name} agregado al carrito!` : `Added ${name} to cart!`);
   openCart();
+
+  trackEvent('AddToCart', 'AddToCart', 'add_to_cart', {
+    content_name: name,
+    content_ids: [String(product.id)],
+    value: product.price,
+    currency: 'USD'
+  });
 }
 
 function removeFromCart(productId) {
@@ -671,6 +703,13 @@ function checkoutSimulate() {
     checkoutAmount.innerHTML = `$${grandTotal.toFixed(2)} ${shipping === 0 ? `<span style="color:#10b981; font-size:0.85rem; font-weight:800;">(${currentLang === 'es' ? '¡ENVÍO GRATIS APLICADO!' : 'FREE SHIPPING APPLIED!'})</span>` : `<span style="color:var(--text-muted); font-size:0.85rem;">(+$4.99 ${currentLang === 'es' ? 'Envío' : 'Shipping'})</span>`}`;
   }
   if (modal) modal.classList.add("active");
+
+  trackEvent('InitiateCheckout', 'InitiateCheckout', 'begin_checkout', {
+    value: grandTotal,
+    currency: 'USD',
+    content_ids: cart.map(i => String(i.id)),
+    num_items: cart.reduce((sum, i) => sum + i.qty, 0)
+  });
 }
 
 function closeCheckout() {
@@ -692,7 +731,7 @@ async function processOrder(e) {
       email: customerEmail,
       address: customerAddress
     },
-    items: cart.map(i => ({ id: i.id, name: i[`name_${currentLang}`] || i.name_es, price: i.price, qty: i.qty, cjSku: i.cjSku })),
+    items: cart.map(i => ({ id: i.id, name: i[`name_${currentLang}`] || i.name_es, price: i.price, qty: i.qty, cjSku: i.cjSku, cjVid: i.cjVid })),
     paymentMethod: `Tarjeta (Stripe SSL **** ${cardNumber.slice(-4)})`
   };
 
@@ -709,6 +748,18 @@ async function processOrder(e) {
         ? `Pedido registrado (modo prueba)\n\nNúmero de Orden: ${data.order.id}\nTotal: $${data.order.total.toFixed(2)}\n\nTodavía no se procesó ningún pago real ni se envió a CJ Dropshipping — falta conectar Stripe y activar el envío real.`
         : `Order registered (test mode)\n\nOrder Number: ${data.order.id}\nTotal: $${data.order.total.toFixed(2)}\n\nNo real payment was processed and nothing was sent to CJ Dropshipping yet — Stripe and real fulfillment still need to be connected.`
       );
+
+      // Deliberately a custom event, not the standard "Purchase" conversion
+      // event — no real payment has happened yet, and firing Purchase here
+      // would feed ad platforms fake conversion data. Switch this to a real
+      // 'Purchase'/'CompletePayment' event only once Stripe confirms an
+      // actual charge server-side.
+      trackEvent('Lead', 'SubmitForm', 'order_registered_test_mode', {
+        value: data.order.total,
+        currency: 'USD',
+        content_ids: data.order.items.map(i => String(i.id))
+      });
+
       cart = [];
       updateCartUI();
       closeCheckout();

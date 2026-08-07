@@ -5,9 +5,15 @@
    (exchanges for a real access token). Stripe is NOT connected - there is no
    real payment gateway wired up yet. Checkout below reflects that honestly:
    it records the order intent but does not claim a payment or a real CJ
-   fulfillment happened, since neither does. Wiring up real charges/real CJ
-   order submission is a deliberate next step, not something to flip on
-   silently, since both move real money.
+   fulfillment happened, since neither does.
+
+   Real CJ order submission IS wired up (see the cj-freight/cj-submit admin
+   routes near the bottom), but it never fires from /api/checkout — every
+   submission requires an admin to pick a shipping method and confirm by
+   hand, because it places a real wholesale purchase CJ expects to be paid
+   for. It also defaults to CJ's own sandbox mode (config.cj_sandbox_mode)
+   until that's explicitly turned off, so nothing real happens until
+   someone deliberately flips that switch.
    ========================================================================== */
 
 const express = require('express');
@@ -73,22 +79,92 @@ function saveOrders(orders) {
   fs.writeFileSync(ORDERS_PATH, JSON.stringify(orders, null, 2));
 }
 
-// NOT a real CJ Dropshipping call. Building this out for real would mean
-// placing an actual wholesale order CJ expects to be paid for - that needs
-// an explicit go-ahead, not something to wire up silently. This just
-// records what a real payload *would* look like, for when that's ready.
-function buildCJOrderPayload(order) {
+// ---------------------------------------------------------------------
+// CJ Dropshipping — real API integration (schema confirmed against CJ's
+// published docs: shopping.html / logistic.html). Nothing here runs on
+// its own; it's only ever called from the admin-only routes below, and
+// each call is one explicit admin action, never a chain reaction.
+// ---------------------------------------------------------------------
+const CJ_BASE = 'https://developers.cjdropshipping.com/api2.0/v1';
+let cjTokenCache = null;
+
+async function getCJAccessToken() {
+  if (cjTokenCache) return cjTokenCache;
+  const config = getConfig();
+  if (!config.cj_email || !config.cjdropshipping_api_key) {
+    throw new Error('Falta cj_email o cjdropshipping_api_key en config.json.');
+  }
+  const res = await fetch(`${CJ_BASE}/authentication/getAccessToken`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: config.cj_email, apiKey: config.cjdropshipping_api_key })
+  });
+  const json = await res.json();
+  if (!json.result) throw new Error(`No se pudo autenticar con CJ Dropshipping: ${json.message}`);
+  cjTokenCache = json.data.accessToken;
+  return cjTokenCache;
+}
+
+// A bundle product (like the Explorer Kit) stores cjVid as an array of its
+// component vids instead of one vid — expand those into separate line items.
+function flattenCJProducts(items) {
+  const products = [];
+  for (const item of items) {
+    const vids = Array.isArray(item.cjVid) ? item.cjVid : [item.cjVid];
+    for (const vid of vids) {
+      if (vid) products.push({ vid, quantity: item.qty });
+    }
+  }
+  return products;
+}
+
+// CJ requires picking a real logisticName (shipping carrier) via this
+// freight-calculation call *before* an order can be created with it.
+async function getCJFreightOptions(order, shipTo) {
+  const token = await getCJAccessToken();
+  const res = await fetch(`${CJ_BASE}/logistic/freightCalculate`, {
+    method: 'POST',
+    headers: { 'CJ-Access-Token': token, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      startCountryCode: 'CN', // most CJ items ship from Chinese warehouses; not verified per-SKU
+      endCountryCode: shipTo.countryCode,
+      zip: shipTo.zip || undefined,
+      products: flattenCJProducts(order.items)
+    })
+  });
+  const json = await res.json();
+  if (!json.result) throw new Error(`CJ freightCalculate falló: ${json.message}`);
+  return json.data || [];
+}
+
+function buildCJOrderPayload(order, shipTo, logisticName, isSandbox) {
   return {
     orderNumber: order.id,
-    shippingCountryCode: "US",
-    shippingAddress: order.customer.address,
+    shippingCountryCode: shipTo.countryCode,
+    shippingCountry: shipTo.country || shipTo.countryCode,
+    shippingProvince: shipTo.province,
+    shippingCity: shipTo.city,
     shippingCustomerName: order.customer.name,
-    shippingPhone: order.customer.phone || null,
-    products: order.items.map(item => ({
-      vid: item.cjSku || null,
-      quantity: item.qty
-    }))
+    shippingAddress: order.customer.address,
+    shippingZip: shipTo.zip || undefined,
+    shippingPhone: order.customer.phone || undefined,
+    email: order.customer.email,
+    logisticName,
+    fromCountryCode: 'CN',
+    isSandbox: isSandbox ? 1 : 0,
+    products: flattenCJProducts(order.items)
   };
+}
+
+async function submitCJOrder(order, shipTo, logisticName, isSandbox) {
+  const token = await getCJAccessToken();
+  const payload = buildCJOrderPayload(order, shipTo, logisticName, isSandbox);
+  const res = await fetch(`${CJ_BASE}/shopping/order/createOrderV3`, {
+    method: 'POST',
+    headers: { 'CJ-Access-Token': token, 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  return res.json();
 }
 
 // ---------------------------------------------------------------------
@@ -111,9 +187,6 @@ app.post('/api/checkout', async (req, res) => {
   const total = subtotal + shipping;
 
   const newOrderId = `ORD-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
-
-  // Kept for when real CJ submission is wired up - not sent anywhere yet.
-  const cjPayload = buildCJOrderPayload({ id: newOrderId, customer, items });
 
   const newOrder = {
     id: newOrderId,
@@ -168,6 +241,59 @@ app.post('/api/admin/config', (req, res) => {
   const newConfig = req.body;
   saveConfig(newConfig);
   res.json({ ok: true, message: 'Configuración de control actualizada con éxito.' });
+});
+
+// ---------------------------------------------------------------------
+// 4. API: Admin — real CJ Dropshipping fulfillment (manual, two steps)
+//    Step 1: pick a shipping method for this order's destination.
+//    Step 2: confirm and actually submit the order to CJ.
+//    Both require admin auth (already enforced above) AND an explicit
+//    click for every single order — nothing here is automatic.
+// ---------------------------------------------------------------------
+app.post('/api/admin/orders/:id/cj-freight', async (req, res) => {
+  const order = getOrders().find(o => o.id === req.params.id);
+  if (!order) return res.status(404).json({ ok: false, message: 'Orden no encontrada.' });
+
+  const shipTo = req.body.shipTo || {};
+  if (!shipTo.countryCode) {
+    return res.status(400).json({ ok: false, message: 'Falta el código de país de destino (ej: US).' });
+  }
+
+  try {
+    const options = await getCJFreightOptions(order, shipTo);
+    res.json({ ok: true, options });
+  } catch (e) {
+    res.status(502).json({ ok: false, message: e.message });
+  }
+});
+
+app.post('/api/admin/orders/:id/cj-submit', async (req, res) => {
+  const orders = getOrders();
+  const order = orders.find(o => o.id === req.params.id);
+  if (!order) return res.status(404).json({ ok: false, message: 'Orden no encontrada.' });
+
+  const { shipTo, logisticName } = req.body;
+  if (!shipTo || !shipTo.countryCode || !logisticName) {
+    return res.status(400).json({ ok: false, message: 'Faltan datos de envío o el método de logística elegido.' });
+  }
+
+  const config = getConfig();
+  const isSandbox = config.cj_sandbox_mode !== false; // safe by default — must be set to false on purpose
+
+  try {
+    const result = await submitCJOrder(order, shipTo, logisticName, isSandbox);
+    if (!result.result) {
+      return res.status(502).json({ ok: false, message: `CJ rechazó la orden: ${result.message}` });
+    }
+    order.fulfillmentStatus = isSandbox
+      ? `PRUEBA (sandbox CJ, no es un envío real) — orderId ${result.data.orderId}`
+      : `ENVIADO A CJ DROPSHIPPING — orderId ${result.data.orderId}`;
+    order.cjOrderId = result.data.orderId;
+    saveOrders(orders);
+    res.json({ ok: true, message: isSandbox ? 'Enviado en modo sandbox (prueba, no real).' : 'Enviado a CJ Dropshipping.', data: result.data, isSandbox });
+  } catch (e) {
+    res.status(502).json({ ok: false, message: e.message });
+  }
 });
 
 // Start Server

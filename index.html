@@ -13,9 +13,47 @@
     "name": "PADOG.com — El Cielo de los Perros",
     "url": "https://www.padog.com",
     "description": "El paraíso terrenal de utensilios, panas de agua, correas y accesorios para perros.",
-    "paymentAccepted": "Credit Card, PayPal, Apple Pay, Google Pay",
     "currenciesAccepted": "USD"
   }
+  </script>
+
+  <!-- ====================================================================
+       AD PIXEL / ANALYTICS SCAFFOLDING — inert until real IDs are set.
+       Replace the placeholder IDs below with real ones from your Meta
+       Business, TikTok Ads, and Google Analytics accounts. Until then
+       these tags load but send data to no real destination.
+       Events fired: PageView (automatic), AddToCart, InitiateCheckout,
+       and a custom "OrderRegistered" event — deliberately NOT a standard
+       "Purchase" event, since no real payment is processed yet. Wire
+       Purchase up only once Stripe actually confirms a real charge.
+       ==================================================================== -->
+  <!-- Meta (Facebook/Instagram) Pixel -->
+  <script>
+    !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+    n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
+    n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
+    t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
+    document,'script','https://connect.facebook.net/en_US/fbevents.js');
+    fbq('init', 'REEMPLAZAR_CON_TU_META_PIXEL_ID');
+    fbq('track', 'PageView');
+  </script>
+
+  <!-- TikTok Pixel -->
+  <script>
+    !function (w, d, t) {
+      w.TiktokAnalyticsObject=t;var ttq=w[t]=w[t]||[];ttq.methods=["page","track","identify","instances","debug","on","off","once","ready","alias","group","enableCookie","disableCookie"],ttq.setAndDefer=function(t,e){t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}};for(var i=0;i<ttq.methods.length;i++)ttq.setAndDefer(ttq,ttq.methods[i]);ttq.instance=function(t){for(var e=ttq._i[t]||[],n=0;n<e.length;n++)ttq.setAndDefer(e,e[n]);return e},ttq.load=function(e,n){var i="https://analytics.tiktok.com/i18n/pixel/events.js";ttq._i=ttq._i||{},ttq._i[e]=[],ttq._i[e]._u=i,ttq._t=ttq._t||{},ttq._t[e]=+new Date,ttq._o=ttq._o||{},ttq._o[e]=n||{};var o=document.createElement("script");o.type="text/javascript",o.async=!0,o.src=i+"?sdkid="+e+"&lib="+t;var a=document.getElementsByTagName("script")[0];a.parentNode.insertBefore(o,a)};
+      ttq.load('REEMPLAZAR_CON_TU_TIKTOK_PIXEL_ID');
+      ttq.page();
+    }(window, document, 'ttq');
+  </script>
+
+  <!-- Google Analytics 4 -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=REEMPLAZAR_CON_TU_GA4_ID"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'REEMPLAZAR_CON_TU_GA4_ID');
   </script>
 </head>
 <body>
@@ -358,19 +396,20 @@
         <div>
           <h4 class="footer-title">ATENCIÓN AL CLIENTE</h4>
           <ul class="footer-links">
-            <li><a href="#garantia">Seguimiento de Pedidos</a></li>
-            <li><a href="#garantia">Política de Devoluciones</a></li>
+            <li><a href="envios-devoluciones.html">Seguimiento de Pedidos</a></li>
+            <li><a href="envios-devoluciones.html">Política de Devoluciones</a></li>
             <li><a href="#garantia">Garantía de 30 Días</a></li>
             <li><a href="#beneficios">Preguntas Frecuentes</a></li>
           </ul>
         </div>
 
         <div>
-          <h4 class="footer-title">PAGOS 100% SEGUROS</h4>
-          <p style="font-size: 0.85rem; color: #94a3b8; margin-bottom: 1rem;">Procesamiento de pagos encriptado con tecnología SSL de 256 bits.</p>
-          <div style="font-size: 1.5rem; display: flex; gap: 0.5rem; color: #94a3b8;">
-            💳 🌐 🔒 📱
-          </div>
+          <h4 class="footer-title">LEGAL</h4>
+          <ul class="footer-links">
+            <li><a href="privacidad.html">Política de Privacidad</a></li>
+            <li><a href="terminos.html">Términos y Condiciones</a></li>
+            <li><a href="envios-devoluciones.html">Envíos y Devoluciones</a></li>
+          </ul>
         </div>
       </div>
 
