@@ -276,8 +276,30 @@ app.post('/api/checkout', async (req, res) => {
     const config = getConfig();
     const stripe = getStripeInstance();
 
+    // Validation helpers
+    const isValidEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    const isValidPostalCode = (postal) => /^\d{5}(-\d{4})?$/.test(postal) || /^[A-Z]\d[A-Z]\s?\d[A-Z]\d$/.test(postal) || postal.length >= 3;
+    const validateAddress = (street, city, state, postal) => {
+      return street?.length >= 5 && street?.length <= 100 &&
+             city?.length >= 2 && city?.length <= 50 &&
+             state?.length >= 2 && state?.length <= 50 &&
+             postal?.length >= 3 && postal?.length <= 10;
+    };
+
     if (!customer || !customer.name || !customer.email || !customer.street || !customer.city || !customer.state || !customer.postal) {
       return res.status(400).json({ ok: false, message: 'Faltan datos del cliente.' });
+    }
+
+    if (!isValidEmail(customer.email)) {
+      return res.status(400).json({ ok: false, message: 'Email inválido.' });
+    }
+
+    if (!validateAddress(customer.street, customer.city, customer.state, customer.postal)) {
+      return res.status(400).json({ ok: false, message: 'Datos de dirección inválidos.' });
+    }
+
+    if (!isValidPostalCode(customer.postal)) {
+      return res.status(400).json({ ok: false, message: 'Código postal inválido.' });
     }
 
     if (!items || items.length === 0) {

@@ -189,6 +189,27 @@ const TRANSLATIONS = {
   }
 };
 
+// Validation utilities
+function isValidEmail(email) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+function isValidPostalCode(postal) {
+  return /^\d{5}(-\d{4})?$/.test(postal) || /^[A-Z]\d[A-Z]\s?\d[A-Z]\d$/.test(postal) || postal.length >= 3;
+}
+
+function isValidPhone(phone) {
+  return /^[\d\s\-\+\(\)]{10,}$/.test(phone.replace(/\s/g, ''));
+}
+
+function validateAddress(street, city, state, postal) {
+  if (street.length < 5 || street.length > 100) return false;
+  if (city.length < 2 || city.length > 50) return false;
+  if (state.length < 2 || state.length > 50) return false;
+  if (postal.length < 3 || postal.length > 10) return false;
+  return true;
+}
+
 const PRODUCTS = [
   {
     id: 1,
@@ -405,6 +426,276 @@ const PRODUCTS = [
     cjVid: ["2085294124968763394", "2608050713071626200", "2085205202347548674", "2084948428033937410"],
     desc_es: "El kit completo de aventura. Incluye Arnés Táctico Pro + Botella HydroGo + Limpiapatas PawClean + Lentes SunShield.",
     desc_en: "The ultimate dog adventure kit. Includes Pro Tactical Harness + HydroGo Bottle + PawClean Cup + SunShield Goggles."
+  },
+  {
+    id: 13,
+    name_es: "Correa Retráctil Premium PaDog FlexLead®",
+    name_en: "PaDog FlexLead® Premium Retractable Leash",
+    category: "leashes",
+    categoryName_es: "Correas & Arneses",
+    categoryName_en: "Leashes & Harnesses",
+    price: 28.99,
+    cost: 10.00,
+    oldPrice: 45.00,
+    badge_es: "CORREA INTELIGENTE 🎯",
+    badge_en: "SMART LEASH 🎯",
+    imgUrl: "img/cj_real_leash.jpg",
+    cjSku: "CJFL2847392",
+    cjVid: "2084948428033937410",
+    desc_es: "Correa retráctil con freno de seguridad integrado, ideal para paseos controlados.",
+    desc_en: "Retractable leash with integrated safety brake, perfect for controlled walks."
+  },
+  {
+    id: 14,
+    name_es: "Comedero Térmico PaDog HeatBowl®",
+    name_en: "PaDog HeatBowl® Self-Warming Food Bowl",
+    category: "utensils",
+    categoryName_es: "Utensilios & Aseo",
+    categoryName_en: "Tools & Grooming",
+    price: 32.99,
+    cost: 12.00,
+    oldPrice: 50.00,
+    badge_es: "TECNOLOGÍA TÉRMICA ♨️",
+    badge_en: "THERMAL TECH ♨️",
+    imgUrl: "img/cj_real_bowl.jpg",
+    cjSku: "CJHB4920384",
+    cjVid: "2085205202347548674",
+    desc_es: "Comedero autorregulable que mantiene la comida a temperatura ideal.",
+    desc_en: "Self-regulating bowl that maintains optimal food temperature."
+  },
+  {
+    id: 15,
+    name_es: "Juguete de Goma Resistente PaDog ChewToy®",
+    name_en: "PaDog ChewToy® Durable Rubber Toy",
+    category: "toys",
+    categoryName_es: "Juguetes",
+    categoryName_en: "Toys",
+    price: 14.99,
+    cost: 5.00,
+    oldPrice: 25.00,
+    badge_es: "DIVERSIÓN DURABLES 🎾",
+    badge_en: "DURABLE FUN 🎾",
+    imgUrl: "img/cj_real_toy.jpg",
+    cjSku: "CJCT3847293",
+    cjVid: "2084948428033937411",
+    desc_es: "Juguete resistente a los mordiscos, ideal para cachorros y perros adultos.",
+    desc_en: "Chew-resistant toy, ideal for puppies and adult dogs."
+  },
+  {
+    id: 16,
+    name_es: "Cama Ortopédica Premium PaDog CloudBed®",
+    name_en: "PaDog CloudBed® Premium Orthopedic Bed",
+    category: "utensils",
+    categoryName_es: "Utensilios & Aseo",
+    categoryName_en: "Tools & Grooming",
+    price: 59.99,
+    cost: 22.00,
+    oldPrice: 95.00,
+    badge_es: "COMODIDAD MÁXIMA ☁️",
+    badge_en: "MAX COMFORT ☁️",
+    imgUrl: "img/cj_real_bed.jpg",
+    cjSku: "CJCB5029384",
+    cjVid: "2084948428033937412",
+    desc_es: "Cama con soporte ortopédico para articulaciones sensibles.",
+    desc_en: "Orthopedic support bed for sensitive joints."
+  },
+  {
+    id: 17,
+    name_es: "Mochila de Transporte PaDog BackPack®",
+    name_en: "PaDog BackPack® Pet Carrier Backpack",
+    category: "utensils",
+    categoryName_es: "Utensilios & Aseo",
+    categoryName_en: "Tools & Grooming",
+    price: 44.99,
+    cost: 16.00,
+    oldPrice: 70.00,
+    badge_es: "VIAJES CÓMODOS 🎒",
+    badge_en: "TRAVEL READY 🎒",
+    imgUrl: "img/cj_real_backpack.jpg",
+    cjSku: "CJBP6020384",
+    cjVid: "2084948428033937413",
+    desc_es: "Mochila ventilada para transportar mascotas pequeñas con comodidad.",
+    desc_en: "Ventilated backpack carrier for small pets."
+  },
+  {
+    id: 18,
+    name_es: "Collar LED Seguro PaDog SafeGlow®",
+    name_en: "PaDog SafeGlow® LED Safety Collar",
+    category: "leashes",
+    categoryName_es: "Correas & Arneses",
+    categoryName_en: "Leashes & Harnesses",
+    price: 18.99,
+    cost: 7.00,
+    oldPrice: 32.00,
+    badge_es: "VISIBILIDAD LED 💡",
+    badge_en: "LED VISIBILITY 💡",
+    imgUrl: "img/cj_real_collar.jpg",
+    cjSku: "CJSG7291384",
+    cjVid: "2084948428033937414",
+    desc_es: "Collar LED brillante para visibilidad nocturna de tu mascota.",
+    desc_en: "Bright LED collar for nighttime pet visibility."
+  },
+  {
+    id: 19,
+    name_es: "Cortaúñas Profesional PaDog NailPro®",
+    name_en: "PaDog NailPro® Professional Nail Clipper",
+    category: "utensils",
+    categoryName_es: "Utensilios & Aseo",
+    categoryName_en: "Tools & Grooming",
+    price: 16.99,
+    cost: 6.00,
+    oldPrice: 28.00,
+    badge_es: "GROOMING PRO ✂️",
+    badge_en: "GROOMING PRO ✂️",
+    imgUrl: "img/cj_real_clipper.jpg",
+    cjSku: "CJNP8192384",
+    cjVid: "2084948428033937415",
+    desc_es: "Cortaúñas de precisión con protección anti-sobrecutting.",
+    desc_en: "Precision clipper with anti-overcutting guard."
+  },
+  {
+    id: 20,
+    name_es: "Bandana Fashion PaDog StyleBand®",
+    name_en: "PaDog StyleBand® Fashion Dog Bandana",
+    category: "toys",
+    categoryName_es: "Juguetes",
+    categoryName_en: "Toys",
+    price: 9.99,
+    cost: 3.50,
+    oldPrice: 18.00,
+    badge_es: "ESTILO CANINO 🎀",
+    badge_en: "DOG STYLE 🎀",
+    imgUrl: "img/cj_real_bandana.jpg",
+    cjSku: "CJSB9283847",
+    cjVid: "2084948428033937416",
+    desc_es: "Bandana fashion triangular con múltiples diseños.",
+    desc_en: "Triangular fashion bandana with multiple designs."
+  },
+  {
+    id: 21,
+    name_es: "Dispensador de Golosinas PaDog TreatDispenser®",
+    name_en: "PaDog TreatDispenser® Interactive Treat Toy",
+    category: "toys",
+    categoryName_es: "Juguetes",
+    categoryName_en: "Toys",
+    price: 21.99,
+    cost: 8.00,
+    oldPrice: 38.00,
+    badge_es: "DIVERSIÓN INTELIGENTE 🧠",
+    badge_en: "SMART FUN 🧠",
+    imgUrl: "img/cj_real_treat.jpg",
+    cjSku: "CJTP0384910",
+    cjVid: "2084948428033937417",
+    desc_es: "Juguete interactivo que dispensa golosinas con cada movimiento.",
+    desc_en: "Interactive toy that dispenses treats with movement."
+  },
+  {
+    id: 22,
+    name_es: "Caseta Portátil PaDog Tent®",
+    name_en: "PaDog Tent® Portable Dog Tent",
+    category: "utensils",
+    categoryName_es: "Utensilios & Aseo",
+    categoryName_en: "Tools & Grooming",
+    price: 49.99,
+    cost: 18.00,
+    oldPrice: 80.00,
+    badge_es: "PROTECCIÓN OUTDOOR ⛺",
+    badge_en: "OUTDOOR PROTECTION ⛺",
+    imgUrl: "img/cj_real_tent.jpg",
+    cjSku: "CJTN1485037",
+    cjVid: "2084948428033937418",
+    desc_es: "Caseta portátil transpirable para protección solar y clima.",
+    desc_en: "Breathable portable tent for sun and weather protection."
+  },
+  {
+    id: 23,
+    name_es: "Cepillo Desmatan PaDog FurBrush®",
+    name_en: "PaDog FurBrush® Deshedding Brush",
+    category: "utensils",
+    categoryName_es: "Utensilios & Aseo",
+    categoryName_en: "Tools & Grooming",
+    price: 19.99,
+    cost: 7.50,
+    oldPrice: 35.00,
+    badge_es: "PELO SALUDABLE 💆",
+    badge_en: "HEALTHY FUR 💆",
+    imgUrl: "img/cj_real_brush.jpg",
+    cjSku: "CJFB2936485",
+    cjVid: "2084948428033937419",
+    desc_es: "Cepillo desmate profesional para pelaje brillante.",
+    desc_en: "Professional deshedding brush for shiny coat."
+  },
+  {
+    id: 24,
+    name_es: "Juego de Correas Múltiples PaDog LeashSet®",
+    name_en: "PaDog LeashSet® Multi-Purpose Leash Set",
+    category: "leashes",
+    categoryName_es: "Correas & Arneses",
+    categoryName_en: "Leashes & Harnesses",
+    price: 39.99,
+    cost: 14.00,
+    oldPrice: 65.00,
+    badge_es: "PACK DE 3 CORREAS 🔗",
+    badge_en: "3-LEASH BUNDLE 🔗",
+    imgUrl: "img/cj_real_leash_set.jpg",
+    cjSku: "CJLS3847392",
+    cjVid: "2084948428033937420",
+    desc_es: "Pack de 3 correas de diferentes materiales y tamaños.",
+    desc_en: "3-piece leash set with different materials and sizes."
+  },
+  {
+    id: 25,
+    name_es: "Rampa Plegable PaDog EasyRamp®",
+    name_en: "PaDog EasyRamp® Foldable Pet Ramp",
+    category: "utensils",
+    categoryName_es: "Utensilios & Aseo",
+    categoryName_en: "Tools & Grooming",
+    price: 34.99,
+    cost: 12.50,
+    oldPrice: 55.00,
+    badge_es: "MOVILIDAD FÁCIL 🚪",
+    badge_en: "EASY ACCESS 🚪",
+    imgUrl: "img/cj_real_ramp.jpg",
+    cjSku: "CJER4028493",
+    cjVid: "2084948428033937421",
+    desc_es: "Rampa plegable para facilitar acceso a vehículos y muebles.",
+    desc_en: "Foldable ramp for easy vehicle and furniture access."
+  },
+  {
+    id: 26,
+    name_es: "Botas Protectoras PaDog SafePaws®",
+    name_en: "PaDog SafePaws® Protective Dog Boots",
+    category: "toys",
+    categoryName_es: "Juguetes",
+    categoryName_en: "Toys",
+    price: 24.99,
+    cost: 9.00,
+    oldPrice: 42.00,
+    badge_es: "PROTECCIÓN PATAS 🐾",
+    badge_en: "PAW PROTECTION 🐾",
+    imgUrl: "img/cj_real_boots.jpg",
+    cjSku: "CJSP5139485",
+    cjVid: "2084948428033937422",
+    desc_es: "Botas impermeables para proteger las patas en terrenos ásperos.",
+    desc_en: "Waterproof boots for paw protection on rough terrain."
+  },
+  {
+    id: 27,
+    name_es: "Juguete Flotante PaDog AquaToy®",
+    name_en: "PaDog AquaToy® Floating Water Toy",
+    category: "toys",
+    categoryName_es: "Juguetes",
+    categoryName_en: "Toys",
+    price: 11.99,
+    cost: 4.50,
+    oldPrice: 20.00,
+    badge_es: "JUEGO EN AGUA 🌊",
+    badge_en: "WATER PLAY 🌊",
+    imgUrl: "img/cj_real_water_toy.jpg",
+    cjSku: "CJAT6240596",
+    cjVid: "2084948428033937423",
+    desc_es: "Juguete flotante ideal para juegos en piscinas y playas.",
+    desc_en: "Floating toy perfect for pool and beach play."
   }
 ];
 
@@ -413,6 +704,9 @@ let currentLang = localStorage.getItem("padog_lang") || (navigator.language.star
 let cart = [];
 let activeCategory = "all";
 let searchQuery = "";
+let minPrice = 0;
+let maxPrice = 999;
+let sortBy = "default"; // default, price-asc, price-desc
 
 // Calcular margen de ganancia por producto
 function getProductMargin(product) {
@@ -726,22 +1020,44 @@ function renderProducts() {
 
   const t = TRANSLATIONS[currentLang];
 
-  const filtered = PRODUCTS.filter(p => {
+  let filtered = PRODUCTS.filter(p => {
     const name = p[`name_${currentLang}`] || p.name_es;
     const desc = p[`desc_${currentLang}`] || p.desc_es;
+    const badge = p[`badge_${currentLang}`] || p.badge_es;
+
     const matchesCategory = activeCategory === "all" || p.category === activeCategory;
-    const matchesSearch = name.toLowerCase().includes(searchQuery) || desc.toLowerCase().includes(searchQuery);
-    return matchesCategory && matchesSearch;
+    const matchesSearch = name.toLowerCase().includes(searchQuery) ||
+                         desc.toLowerCase().includes(searchQuery) ||
+                         badge.toLowerCase().includes(searchQuery);
+    const matchesPrice = p.price >= minPrice && p.price <= maxPrice;
+
+    return matchesCategory && matchesSearch && matchesPrice;
   });
+
+  // Apply sorting
+  if (sortBy === 'price-asc') {
+    filtered.sort((a, b) => a.price - b.price);
+  } else if (sortBy === 'price-desc') {
+    filtered.sort((a, b) => b.price - a.price);
+  }
 
   if (filtered.length === 0) {
     grid.innerHTML = `
       <div style="grid-column: 1 / -1; text-align: center; padding: 3rem 1rem;">
         <div style="font-size: 3rem; margin-bottom: 0.5rem;">🐾</div>
         <h3 style="font-family: var(--font-title); font-size: 1.4rem; color: var(--text-dark);">${currentLang === 'es' ? 'No encontramos productos' : 'No products found'}</h3>
+        <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 0.5rem;">${currentLang === 'es' ? 'Intenta ajustar los filtros' : 'Try adjusting your filters'}</p>
       </div>
     `;
     return;
+  }
+
+  // Add result counter
+  const resultCount = document.getElementById("productsResultCount");
+  if (resultCount) {
+    resultCount.innerText = currentLang === 'es'
+      ? `${filtered.length} producto${filtered.length !== 1 ? 's' : ''}`
+      : `${filtered.length} product${filtered.length !== 1 ? 's' : ''}`;
   }
 
   grid.innerHTML = filtered.map(p => {
@@ -1014,9 +1330,25 @@ async function processOrder(e) {
   const btn = document.getElementById("btnPayNow");
   const btnOriginalText = btn.innerText;
 
+  const t = TRANSLATIONS[currentLang];
+
   if (!customerName || !customerEmail || !customerStreet || !customerCity || !customerState || !customerPostal) {
-    const t = TRANSLATIONS[currentLang];
     alert(t.fillAllFieldsError);
+    return;
+  }
+
+  if (!isValidEmail(customerEmail)) {
+    alert(currentLang === 'es' ? 'Por favor ingresa un email válido.' : 'Please enter a valid email address.');
+    return;
+  }
+
+  if (!validateAddress(customerStreet, customerCity, customerState, customerPostal)) {
+    alert(currentLang === 'es' ? 'Por favor verifica los datos de dirección (5-100 caracteres para calle, 2-50 para ciudad/estado, 3-10 para código postal).' : 'Please verify address details (5-100 chars street, 2-50 for city/state, 3-10 for postal).');
+    return;
+  }
+
+  if (!isValidPostalCode(customerPostal)) {
+    alert(currentLang === 'es' ? 'Código postal inválido. Usa formato como 28001 o 90210-1234.' : 'Invalid postal code. Use format like 10001 or 90210-1234.');
     return;
   }
 
