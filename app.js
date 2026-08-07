@@ -82,8 +82,14 @@ const TRANSLATIONS = {
     placeholderName: "Roberto Cordero",
     labelEmail: "Email para Factura",
     placeholderEmail: "tu-correo@gmail.com",
-    labelAddress: "Dirección de Envío",
-    placeholderAddress: "Calle 123, Apartamento 4B, Ciudad, Estado 12345",
+    labelStreet: "Calle y Número",
+    placeholderStreet: "Calle 123, Apartamento 4B",
+    labelCity: "Ciudad",
+    placeholderCity: "Madrid",
+    labelState: "Provincia/Estado",
+    placeholderState: "Madrid",
+    labelPostal: "Código Postal",
+    placeholderPostal: "28001",
     labelCardData: "💳 Datos de la Tarjeta",
     cardSecurityMsg: "🔒 Encriptado por Stripe - Tu tarjeta está 100% segura",
     btnPayNow: "🔒 PAGAR AHORA Y REALIZAR PEDIDO",
@@ -157,8 +163,14 @@ const TRANSLATIONS = {
     placeholderName: "Roberto Cordero",
     labelEmail: "Email for Invoice",
     placeholderEmail: "your-email@gmail.com",
-    labelAddress: "Shipping Address",
-    placeholderAddress: "Street 123, Apt 4B, City, State 12345",
+    labelStreet: "Street Address",
+    placeholderStreet: "Street 123, Apt 4B",
+    labelCity: "City",
+    placeholderCity: "New York",
+    labelState: "State/Province",
+    placeholderState: "NY",
+    labelPostal: "Postal Code",
+    placeholderPostal: "10001",
     labelCardData: "💳 Card Details",
     cardSecurityMsg: "🔒 Encrypted by Stripe - Your card is 100% safe",
     btnPayNow: "🔒 PAY NOW & PLACE ORDER",
@@ -591,8 +603,17 @@ function updateCheckoutLanguage(lang) {
   const custEmail = document.getElementById("custEmail");
   if (custEmail) custEmail.placeholder = t.placeholderEmail || "Email";
 
-  const custAddress = document.getElementById("custAddress");
-  if (custAddress) custAddress.placeholder = t.placeholderAddress || "Address";
+  const custStreet = document.getElementById("custStreet");
+  if (custStreet) custStreet.placeholder = t.placeholderStreet || "Street";
+
+  const custCity = document.getElementById("custCity");
+  if (custCity) custCity.placeholder = t.placeholderCity || "City";
+
+  const custState = document.getElementById("custState");
+  if (custState) custState.placeholder = t.placeholderState || "State";
+
+  const custPostal = document.getElementById("custPostal");
+  if (custPostal) custPostal.placeholder = t.placeholderPostal || "Postal";
 
   // Update labels
   const labelName = document.getElementById("labelName");
@@ -601,8 +622,17 @@ function updateCheckoutLanguage(lang) {
   const labelEmail = document.getElementById("labelEmail");
   if (labelEmail) labelEmail.innerText = t.labelEmail;
 
-  const labelAddress = document.getElementById("labelAddress");
-  if (labelAddress) labelAddress.innerText = t.labelAddress;
+  const labelStreet = document.getElementById("labelStreet");
+  if (labelStreet) labelStreet.innerText = t.labelStreet;
+
+  const labelCity = document.getElementById("labelCity");
+  if (labelCity) labelCity.innerText = t.labelCity;
+
+  const labelState = document.getElementById("labelState");
+  if (labelState) labelState.innerText = t.labelState;
+
+  const labelPostal = document.getElementById("labelPostal");
+  if (labelPostal) labelPostal.innerText = t.labelPostal;
 
   const labelCardData = document.getElementById("labelCardData");
   if (labelCardData) labelCardData.innerText = t.labelCardData;
@@ -977,11 +1007,14 @@ async function processOrder(e) {
 
   const customerName = document.getElementById("custName").value;
   const customerEmail = document.getElementById("custEmail").value;
-  const customerAddress = document.getElementById("custAddress").value;
+  const customerStreet = document.getElementById("custStreet").value;
+  const customerCity = document.getElementById("custCity").value;
+  const customerState = document.getElementById("custState").value;
+  const customerPostal = document.getElementById("custPostal").value;
   const btn = document.getElementById("btnPayNow");
   const btnOriginalText = btn.innerText;
 
-  if (!customerName || !customerEmail || !customerAddress) {
+  if (!customerName || !customerEmail || !customerStreet || !customerCity || !customerState || !customerPostal) {
     const t = TRANSLATIONS[currentLang];
     alert(t.fillAllFieldsError);
     return;
@@ -995,7 +1028,14 @@ async function processOrder(e) {
 
   try {
     // Step 1: Create payment intent
-    const customerData = { name: customerName, email: customerEmail };
+    const customerData = {
+      name: customerName,
+      email: customerEmail,
+      street: customerStreet,
+      city: customerCity,
+      state: customerState,
+      postal: customerPostal
+    };
     const createRes = await fetch('/api/create-payment-intent', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -1042,7 +1082,10 @@ async function processOrder(e) {
       customer: {
         name: customerName,
         email: customerEmail,
-        address: customerAddress
+        street: customerStreet,
+        city: customerCity,
+        state: customerState,
+        postal: customerPostal
       },
       items: cart.map(i => ({ id: i.id, name: i[`name_${currentLang}`] || i.name_es, price: i.price, qty: i.qty, cjSku: i.cjSku, cjVid: i.cjVid })),
       paymentIntentId: paymentIntentId

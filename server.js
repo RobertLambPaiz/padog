@@ -207,8 +207,8 @@ function buildCJOrderPayload(order, shipTo, logisticName, isSandbox) {
     shippingProvince: shipTo.province,
     shippingCity: shipTo.city,
     shippingCustomerName: order.customer.name,
-    shippingAddress: order.customer.address,
-    shippingZip: shipTo.zip || undefined,
+    shippingAddress: `${order.customer.street}, ${order.customer.city}, ${order.customer.state}`,
+    shippingZip: order.customer.postal || shipTo.zip || undefined,
     shippingPhone: order.customer.phone || undefined,
     email: order.customer.email,
     logisticName,
@@ -276,7 +276,7 @@ app.post('/api/checkout', async (req, res) => {
     const config = getConfig();
     const stripe = getStripeInstance();
 
-    if (!customer || !customer.name || !customer.email || !customer.address) {
+    if (!customer || !customer.name || !customer.email || !customer.street || !customer.city || !customer.state || !customer.postal) {
       return res.status(400).json({ ok: false, message: 'Faltan datos del cliente.' });
     }
 
@@ -304,8 +304,11 @@ app.post('/api/checkout', async (req, res) => {
       customer: {
         name: customer.name,
         email: customer.email,
-        phone: customer.phone || 'No especificado',
-        address: customer.address
+        street: customer.street,
+        city: customer.city,
+        state: customer.state,
+        postal: customer.postal,
+        phone: customer.phone || 'No especificado'
       },
       items: items,
       subtotal: subtotal,
