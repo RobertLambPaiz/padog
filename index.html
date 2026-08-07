@@ -321,42 +321,47 @@
   </div>
 
   <!-- CHECKOUT MODAL REAL PAYMENT -->
-  <div class="cart-drawer-overlay" id="checkoutModal">
-    <div style="background: #ffffff; border: 2px solid var(--heavenly-gold); border-radius: 20px; max-width: 520px; width: 92%; padding: 2rem; position: relative; margin: auto; max-height: 90vh; overflow-y: auto; box-shadow:0 20px 50px rgba(0,0,0,0.15);">
-      <button style="position: absolute; top: 1rem; right: 1rem; background: none; border: none; color: var(--text-dark); font-size: 1.5rem; cursor: pointer;" onclick="closeCheckout()">✕</button>
-      <h2 style="font-family: var(--font-title); color: var(--text-dark); font-size: 1.4rem; margin-bottom: 0.25rem;" id="modalCheckoutTitle">💳 Finalizar Compra - PADOG.com</h2>
-      <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.25rem;">Total a Pagar: <strong style="color: var(--heavenly-gold); font-size: 1.2rem;" id="checkoutTotalDisplay">$0.00</strong></p>
+  <div id="checkoutModal">
+    <div style="background: #ffffff; border-radius: 16px; max-width: 480px; width: 94%; padding: 2.5rem; position: relative; margin: auto; max-height: 90vh; overflow-y: auto; box-shadow:0 25px 60px rgba(0,0,0,0.2);">
+      <button style="position: absolute; top: 1.5rem; right: 1.5rem; background: #f0f4f8; border: none; color: var(--text-muted); font-size: 1.5rem; cursor: pointer; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; transition: all 0.2s;" onmouseover="this.style.background='#e2e8f0'" onmouseout="this.style.background='#f0f4f8'" onclick="closeCheckout()">✕</button>
+
+      <div style="margin-bottom: 1.5rem; border-bottom: 2px solid #f0f4f8; padding-bottom: 1.5rem;">
+        <h2 style="font-family: var(--font-title); color: var(--text-dark); font-size: 1.5rem; margin: 0 0 0.5rem 0; font-weight: 900;" id="modalCheckoutTitle">💳 Finalizar Compra</h2>
+        <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0;" id="checkoutSubtitle">PADOG.com - Pago Seguro</p>
+      </div>
+
+      <div style="background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%); padding: 1rem; border-radius: 12px; margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center;">
+        <div>
+          <p style="font-size: 0.75rem; color: #92400e; margin: 0; font-weight: 600;" id="checkoutTotalLabel">Total a Pagar</p>
+          <p style="font-size: 1.75rem; color: #b45309; margin: 0; font-weight: 900; font-family: var(--font-title);" id="checkoutTotalDisplay">$0.00</p>
+        </div>
+        <div style="text-align: right; font-size: 2.5rem;">💳</div>
+      </div>
       
       <form onsubmit="processOrder(event)">
-        <div style="margin-bottom: 0.85rem;">
-          <label style="display:block; font-size:0.82rem; color:var(--text-muted); margin-bottom:0.25rem;" id="labelName">Nombre Completo del Titular</label>
-          <input type="text" id="custName" required placeholder="Juan Pérez" style="width:100%; padding:0.7rem; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; color:var(--text-dark); font-family:var(--font-body);">
+        <div style="margin-bottom: 1rem;">
+          <label style="display:block; font-size:0.8rem; color:var(--text-muted); margin-bottom:0.5rem; font-weight: 600;" id="labelName">Nombre Completo</label>
+          <input type="text" id="custName" required placeholder="Roberto Cordero" style="width:100%; padding:0.8rem; background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:8px; color:var(--text-dark); font-family:var(--font-body); font-size: 0.95rem; transition: all 0.2s;" onfocus="this.style.borderColor='var(--sky-blue)'; this.style.boxShadow='0 0 0 3px rgba(59, 130, 246, 0.1)'" onblur="this.style.borderColor='#e2e8f0'; this.style.boxShadow='none'">
         </div>
 
-        <div style="margin-bottom: 0.85rem;">
-          <label style="display:block; font-size:0.82rem; color:var(--text-muted); margin-bottom:0.25rem;" id="labelEmail">Correo Electrónico para Factura & Rastreo</label>
-          <input type="email" id="custEmail" required placeholder="tu-correo@gmail.com" style="width:100%; padding:0.7rem; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; color:var(--text-dark); font-family:var(--font-body);">
+        <div style="margin-bottom: 1rem;">
+          <label style="display:block; font-size:0.8rem; color:var(--text-muted); margin-bottom:0.5rem; font-weight: 600;" id="labelEmail">Email para Factura</label>
+          <input type="email" id="custEmail" required placeholder="tu-correo@gmail.com" style="width:100%; padding:0.8rem; background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:8px; color:var(--text-dark); font-family:var(--font-body); font-size: 0.95rem; transition: all 0.2s;" onfocus="this.style.borderColor='var(--sky-blue)'; this.style.boxShadow='0 0 0 3px rgba(59, 130, 246, 0.1)'" onblur="this.style.borderColor='#e2e8f0'; this.style.boxShadow='none'">
         </div>
 
-        <div style="margin-bottom: 0.85rem;">
-          <label style="display:block; font-size:0.82rem; color:var(--text-muted); margin-bottom:0.25rem;" id="labelAddress">Dirección de Envío Completa</label>
-          <input type="text" id="custAddress" required placeholder="Calle, Número, Ciudad, Estado, Código Postal" style="width:100%; padding:0.7rem; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; color:var(--text-dark); font-family:var(--font-body);">
+        <div style="margin-bottom: 1.5rem;">
+          <label style="display:block; font-size:0.8rem; color:var(--text-muted); margin-bottom:0.5rem; font-weight: 600;" id="labelAddress">Dirección de Envío</label>
+          <input type="text" id="custAddress" required placeholder="Calle 123, Apartamento 4B, Ciudad, Estado 12345" style="width:100%; padding:0.8rem; background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:8px; color:var(--text-dark); font-family:var(--font-body); font-size: 0.95rem; transition: all 0.2s;" onfocus="this.style.borderColor='var(--sky-blue)'; this.style.boxShadow='0 0 0 3px rgba(59, 130, 246, 0.1)'" onblur="this.style.borderColor='#e2e8f0'; this.style.boxShadow='none'">
         </div>
 
-        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1rem; margin-bottom: 1.25rem;">
-          <div style="font-family: var(--font-title); font-size: 0.85rem; color: var(--sky-blue); font-weight: 800; margin-bottom: 0.75rem; display: flex; justify-content: space-between;">
-            <span>💳 PAGO SEGURO CON TARJETA (SSL 256-bit)</span>
-            <span>🔒 Encriptado</span>
-          </div>
-
-          <div style="margin-bottom: 0.75rem;">
-            <input type="text" id="custCardNumber" required placeholder="4242 •••• •••• 4242" maxlength="19" style="width:100%; padding:0.65rem; background:#ffffff; border:1px solid #cbd5e1; border-radius:6px; color:var(--text-dark); font-family:monospace; letter-spacing:1px;">
-          </div>
-
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
-            <input type="text" required placeholder="MM/AA" maxlength="5" style="padding:0.65rem; background:#ffffff; border:1px solid #cbd5e1; border-radius:6px; color:var(--text-dark); text-align:center;">
-            <input type="password" required placeholder="CVC" maxlength="4" style="padding:0.65rem; background:#ffffff; border:1px solid #cbd5e1; border-radius:6px; color:var(--text-dark); text-align:center;">
-          </div>
+        <div style="margin-bottom: 1.25rem;">
+          <label style="display:block; font-size:0.9rem; color:var(--text-dark); margin-bottom:0.75rem; font-weight:800; font-family:var(--font-title);" id="labelCardData">💳 Datos de la Tarjeta</label>
+          <div id="payment-element" style="padding:1rem; background:#ffffff; border:2px solid #e2e8f0; border-radius:8px; min-height:56px; box-shadow:inset 0 1px 3px rgba(0,0,0,0.05);"></div>
+          <div id="card-errors" style="color:#ef4444; font-size:0.85rem; margin-top:0.5rem; font-weight:600;"></div>
+          <p style="font-size:0.8rem; color:var(--text-muted); margin-top:0.75rem; display:flex; align-items:center; gap:0.5rem;">
+            <span>🔒</span>
+            <span id="cardSecurityMsg">Encriptado por Stripe - Tu tarjeta está 100% segura</span>
+          </p>
         </div>
 
         <button type="submit" class="btn btn-primary" style="width: 100%;" id="btnPayNow">
@@ -419,6 +424,18 @@
     </div>
   </footer>
 
+  <script src="https://js.stripe.com/v3/"></script>
   <script src="app.js"></script>
+  <script>
+    // Initialize Stripe when page loads
+    fetch('/api/stripe-key')
+      .then(res => res.json())
+      .then(data => {
+        if (data.ok && data.publishableKey) {
+          initStripe(data.publishableKey);
+        }
+      })
+      .catch(e => console.warn('Could not load Stripe key:', e));
+  </script>
 </body>
 </html>

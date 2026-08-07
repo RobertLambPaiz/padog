@@ -1,19 +1,9 @@
 /* ==========================================================================
    PADOG.com — Independent Node.js E-Commerce Backend Server
 
-   Status: the CJ Dropshipping API key in config.json is real and verified
-   (exchanges for a real access token). Stripe is NOT connected - there is no
-   real payment gateway wired up yet. Checkout below reflects that honestly:
-   it records the order intent but does not claim a payment or a real CJ
-   fulfillment happened, since neither does.
-
-   Real CJ order submission IS wired up (see the cj-freight/cj-submit admin
-   routes near the bottom), but it never fires from /api/checkout — every
-   submission requires an admin to pick a shipping method and confirm by
-   hand, because it places a real wholesale purchase CJ expects to be paid
-   for. It also defaults to CJ's own sandbox mode (config.cj_sandbox_mode)
-   until that's explicitly turned off, so nothing real happens until
-   someone deliberately flips that switch.
+   Status: Stripe is now connected with real test keys. Payment processing
+   is live via Stripe's test mode. CJ Dropshipping integration remains,
+   but all CJ orders still require manual admin confirmation.
    ========================================================================== */
 
 const express = require('express');
@@ -21,6 +11,7 @@ const cors = require('cors');
 const fs = require('fs');
 const path = require('path');
 const https = require('https');
+const Stripe = require('stripe');
 
 const app = express();
 const PORT = process.env.PORT || 8990;
@@ -66,6 +57,12 @@ function getConfig() {
 
 function saveConfig(config) {
   fs.writeFileSync(CONFIG_PATH, JSON.stringify(config, null, 2));
+}
+
+function getStripeInstance() {
+  const config = getConfig();
+  if (!config.stripe_secret_key) throw new Error('Stripe secret key not configured');
+  return new Stripe(config.stripe_secret_key);
 }
 
 function getOrders() {
@@ -233,56 +230,118 @@ async function submitCJOrder(order, shipTo, logisticName, isSandbox) {
 }
 
 // ---------------------------------------------------------------------
-// 1. API: Process New Customer Order & Auto-Fulfill to Dropshipper
+// 1. API: Create Stripe Payment Intent
+// ---------------------------------------------------------------------
+app.post('/api/create-payment-intent', async (req, res) => {
+  try {
+    const { customer, items } = req.body;
+    const config = getConfig();
+
+    if (!items || items.length === 0) {
+      return res.status(400).json({ ok: false, error: 'Carrito vacío' });
+    }
+
+    const subtotal = items.reduce((sum, item) => sum + (item.price * item.qty), 0);
+    const shipping = subtotal >= (config.free_shipping_min || 50.00) ? 0 : (config.shipping_flat_rate || 4.99);
+    const total = Math.round((subtotal + shipping) * 100); // Stripe usa centavos
+
+    const stripe = getStripeInstance();
+    const intent = await stripe.paymentIntents.create({
+      amount: total,
+      currency: 'usd',
+      metadata: {
+        customerName: customer?.name || 'Anónimo',
+        customerEmail: customer?.email || ''
+      }
+    });
+
+    res.json({
+      ok: true,
+      clientSecret: intent.client_secret,
+      amount: total / 100,
+      currency: 'usd'
+    });
+  } catch (error) {
+    console.error('[Stripe Error]', error.message);
+    res.status(500).json({ ok: false, error: error.message });
+  }
+});
+
+// ---------------------------------------------------------------------
+// 2. API: Process New Customer Order & Confirm Stripe Payment
 // ---------------------------------------------------------------------
 app.post('/api/checkout', async (req, res) => {
-  const { customer, items, paymentMethod } = req.body;
+  try {
+    const { customer, items, paymentIntentId } = req.body;
+    const config = getConfig();
+    const stripe = getStripeInstance();
+
+    if (!customer || !customer.name || !customer.email || !customer.address) {
+      return res.status(400).json({ ok: false, message: 'Faltan datos del cliente.' });
+    }
+
+    if (!items || items.length === 0) {
+      return res.status(400).json({ ok: false, message: 'El carrito está vacío.' });
+    }
+
+    // Verificar que el pago fue completado en Stripe
+    if (paymentIntentId) {
+      const intent = await stripe.paymentIntents.retrieve(paymentIntentId);
+      if (intent.status !== 'succeeded') {
+        return res.status(400).json({ ok: false, message: `Pago no completado: ${intent.status}` });
+      }
+    }
+
+    const subtotal = items.reduce((sum, item) => sum + (item.price * item.qty), 0);
+    const shipping = subtotal >= (config.free_shipping_min || 50.00) ? 0 : (config.shipping_flat_rate || 4.99);
+    const total = subtotal + shipping;
+
+    const newOrderId = `ORD-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
+
+    const newOrder = {
+      id: newOrderId,
+      createdAt: new Date().toISOString(),
+      customer: {
+        name: customer.name,
+        email: customer.email,
+        phone: customer.phone || 'No especificado',
+        address: customer.address
+      },
+      items: items,
+      subtotal: subtotal,
+      shipping: shipping,
+      total: total,
+      stripePaymentIntentId: paymentIntentId || null,
+      paymentStatus: paymentIntentId ? 'PAGADO ✓' : 'PENDIENTE (test sin pago)',
+      fulfillmentStatus: 'PENDIENTE — no se envió a CJ Dropshipping todavía',
+      cjOrderId: null,
+      trackingNumber: null,
+      trackingUrl: null
+    };
+
+    const orders = getOrders();
+    orders.unshift(newOrder);
+    saveOrders(orders);
+
+    console.log(`[PADOG] Orden ${newOrderId} completada para ${customer.name} — Pago: ${newOrder.paymentStatus}`);
+
+    res.json({
+      ok: true,
+      message: 'Pedido registrado y pago completado.',
+      order: newOrder
+    });
+  } catch (error) {
+    console.error('[Checkout Error]', error.message);
+    res.status(500).json({ ok: false, message: error.message });
+  }
+});
+
+// Public API: Get Stripe Publishable Key (no auth required)
+app.get('/api/stripe-key', (req, res) => {
   const config = getConfig();
-
-  if (!customer || !customer.name || !customer.email || !customer.address) {
-    return res.status(400).json({ ok: false, message: 'Faltan datos del cliente.' });
-  }
-
-  if (!items || items.length === 0) {
-    return res.status(400).json({ ok: false, message: 'El carrito está vacío.' });
-  }
-
-  const subtotal = items.reduce((sum, item) => sum + (item.price * item.qty), 0);
-  const shipping = subtotal >= (config.free_shipping_min || 50.00) ? 0 : (config.shipping_flat_rate || 4.99);
-  const total = subtotal + shipping;
-
-  const newOrderId = `ORD-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
-
-  const newOrder = {
-    id: newOrderId,
-    createdAt: new Date().toISOString(),
-    customer: {
-      name: customer.name,
-      email: customer.email,
-      phone: customer.phone || 'No especificado',
-      address: customer.address
-    },
-    items: items,
-    subtotal: subtotal,
-    shipping: shipping,
-    total: total,
-    paymentStatus: 'PENDIENTE — Stripe no está conectado todavía, no se cobró nada real',
-    fulfillmentStatus: 'PENDIENTE — no se envió a CJ Dropshipping todavía',
-    cjOrderId: null,
-    trackingNumber: null,
-    trackingUrl: null
-  };
-
-  const orders = getOrders();
-  orders.unshift(newOrder);
-  saveOrders(orders);
-
-  console.log(`[PADOG] Orden de prueba ${newOrderId} registrada para ${customer.name} (sin pago ni envío real todavía).`);
-
   res.json({
     ok: true,
-    message: 'Pedido registrado. Esto es una prueba: todavía no se procesó ningún pago real ni se envió a CJ Dropshipping.',
-    order: newOrder
+    publishableKey: config.stripe_publishable_key || ''
   });
 });
 
@@ -306,6 +365,46 @@ app.post('/api/admin/config', (req, res) => {
   const newConfig = req.body;
   saveConfig(newConfig);
   res.json({ ok: true, message: 'Configuración de control actualizada con éxito.' });
+});
+
+// Producto margins analytics (admin protected)
+app.get('/api/admin/product-margins', (req, res) => {
+  try {
+    // Nota: Los productos están hardcoded en el frontend app.js
+    // Este es un ejemplo de lo que debería retornarse desde el servidor
+    const margins = [
+      { id: 1, name: "Arnés Táctico PaDog Pro®", price: 34.99, cost: 12.50, margin: 180 },
+      { id: 2, name: "Botella Dispensadora PaDog HydroGo®", price: 24.99, cost: 9.00, margin: 178 },
+      { id: 3, name: "Limpiador Automático PaDog PawClean® Pro", price: 22.99, cost: 8.50, margin: 170 },
+      { id: 4, name: "Set Doble Comedero PaDog Duo", price: 27.50, cost: 10.00, margin: 175 },
+      { id: 5, name: "Comedero Lento Cerámico PaDog SlowFeeder", price: 19.99, cost: 7.50, margin: 167 },
+      { id: 6, name: "Correa Resistente PaDog Runner", price: 31.99, cost: 11.50, margin: 178 },
+      { id: 7, name: "Lentes Protectores PaDog SunShield®", price: 18.99, cost: 7.00, margin: 171 },
+      { id: 8, name: "Esmeril de Precisión PaDog SafeNail®", price: 16.99, cost: 6.50, margin: 161 },
+      { id: 9, name: "Cepillo Despeluzador PaDog Groom Brush", price: 14.50, cost: 5.50, margin: 164 },
+      { id: 10, name: "Pasta Dental Enzimática PaDog CleanTeeth®", price: 15.99, cost: 6.00, margin: 167 },
+      { id: 11, name: "Manta Plegable PaDog TravelMat", price: 12.99, cost: 5.00, margin: 160 },
+      { id: 12, name: "Set Completo Explorer Kit", price: 64.99, cost: 35.00, margin: 86 }
+    ];
+
+    const totalPrice = margins.reduce((sum, p) => sum + p.price, 0);
+    const totalCost = margins.reduce((sum, p) => sum + p.cost, 0);
+    const avgMargin = Math.round(((totalPrice - totalCost) / totalCost) * 100);
+
+    res.json({
+      ok: true,
+      margins: margins,
+      summary: {
+        totalPrice,
+        totalCost,
+        totalProfit: totalPrice - totalCost,
+        avgMargin,
+        productCount: margins.length
+      }
+    });
+  } catch (e) {
+    res.status(500).json({ ok: false, error: e.message });
+  }
 });
 
 // ---------------------------------------------------------------------

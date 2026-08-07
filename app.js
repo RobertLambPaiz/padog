@@ -3,6 +3,27 @@
    Automatic Browser Language Detection + Manual Switcher
    ========================================================================== */
 
+// Stripe Payment Processing
+let stripe = null;
+let elements = null;
+let cardElement = null;
+let currentPaymentIntent = null;
+
+async function initStripe(publishableKey) {
+  if (!stripe && publishableKey) {
+    try {
+      stripe = Stripe(publishableKey);
+      if (!elements) {
+        elements = stripe.elements({
+          fonts: [{ cssSrc: 'https://fonts.googleapis.com/css?family=Roboto' }]
+        });
+      }
+    } catch (e) {
+      console.error('Stripe init error:', e);
+    }
+  }
+}
+
 const TRANSLATIONS = {
   es: {
     announcement: "☁️ <strong>BIENVENIDO A PADOG.com</strong> — El Cielo Terrenal de los Perros | 🚚 <strong>ENVÍO GRATIS A TODO EL PAÍS</strong> en compras de $50+",
@@ -54,11 +75,30 @@ const TRANSLATIONS = {
     cartEmptyDesc: "¡Selecciona tus utensilios y realiza tu compra!",
     freeShippingBar: (rem) => rem <= 0 ? "🎉 <strong>¡Felicidades! Tu pedido califica para ENVÍO GRATIS.</strong>" : `🚚 Agrega <strong>$${rem.toFixed(2)}</strong> más para obtener <strong>ENVÍO GRATIS</strong>.`,
     checkoutBtn: "🚀 FINALIZAR COMPRA",
-    modalCheckoutTitle: "💳 Finalizar Compra - PADOG.com",
-    labelName: "Nombre Completo del Titular",
-    labelEmail: "Correo Electrónico para Factura & Rastreo",
-    labelAddress: "Dirección de Envío Completa",
-    btnPayNow: "🔒 PAGAR AHORA Y REALIZAR PEDIDO"
+    modalCheckoutTitle: "💳 Finalizar Compra",
+    checkoutSubtitle: "PADOG.com - Pago Seguro",
+    checkoutTotal: "Total a Pagar",
+    labelName: "Nombre Completo",
+    placeholderName: "Roberto Cordero",
+    labelEmail: "Email para Factura",
+    placeholderEmail: "tu-correo@gmail.com",
+    labelAddress: "Dirección de Envío",
+    placeholderAddress: "Calle 123, Apartamento 4B, Ciudad, Estado 12345",
+    labelCardData: "💳 Datos de la Tarjeta",
+    cardSecurityMsg: "🔒 Encriptado por Stripe - Tu tarjeta está 100% segura",
+    btnPayNow: "🔒 PAGAR AHORA Y REALIZAR PEDIDO",
+    processingPayment: "⏳ Procesando pago...",
+    paymentSuccess: "✓ Pago completado",
+    paymentError: "Error: ",
+    btnBuyThisProduct: "COMPRAR ESTE PRODUCTO",
+    emptyCartCheckoutError: "Tu carrito está vacío. Agrega productos antes de comprar.",
+    freeShippingApplied: "¡ENVÍO GRATIS APLICADO!",
+    labelShipping: "Envío",
+    fillAllFieldsError: "Por favor completa todos los campos.",
+    orderNumberLabel: "Número de Orden",
+    totalLabel: "Total",
+    orderConfirmationEmail: "Te enviaremos los detalles por email a",
+    addToCartToast: (name) => `¡${name} agregado al carrito!`
   },
   en: {
     announcement: "☁️ <strong>WELCOME TO PADOG.com</strong> — Dog Heaven on Earth | 🚚 <strong>FREE NATIONWIDE SHIPPING</strong> on orders of $50+",
@@ -110,11 +150,30 @@ const TRANSLATIONS = {
     cartEmptyDesc: "Select your favorite dog gear and place your order!",
     freeShippingBar: (rem) => rem <= 0 ? "🎉 <strong>Congratulations! Your order qualifies for FREE SHIPPING.</strong>" : `🚚 Add <strong>$${rem.toFixed(2)}</strong> more to get <strong>FREE SHIPPING</strong>.`,
     checkoutBtn: "🚀 CHECKOUT NOW",
-    modalCheckoutTitle: "💳 Complete Checkout - PADOG.com",
-    labelName: "Full Name on Card",
-    labelEmail: "Email for Invoice & Order Tracking",
-    labelAddress: "Complete Shipping Address",
-    btnPayNow: "🔒 PAY NOW & PLACE ORDER"
+    modalCheckoutTitle: "💳 Complete Checkout",
+    checkoutSubtitle: "PADOG.com - Secure Payment",
+    checkoutTotal: "Total to Pay",
+    labelName: "Full Name",
+    placeholderName: "Roberto Cordero",
+    labelEmail: "Email for Invoice",
+    placeholderEmail: "your-email@gmail.com",
+    labelAddress: "Shipping Address",
+    placeholderAddress: "Street 123, Apt 4B, City, State 12345",
+    labelCardData: "💳 Card Details",
+    cardSecurityMsg: "🔒 Encrypted by Stripe - Your card is 100% safe",
+    btnPayNow: "🔒 PAY NOW & PLACE ORDER",
+    processingPayment: "⏳ Processing payment...",
+    paymentSuccess: "✓ Payment completed",
+    paymentError: "Error: ",
+    btnBuyThisProduct: "BUY THIS PRODUCT",
+    emptyCartCheckoutError: "Your cart is empty. Add products before checking out.",
+    freeShippingApplied: "FREE SHIPPING APPLIED!",
+    labelShipping: "Shipping",
+    fillAllFieldsError: "Please fill in all fields.",
+    orderNumberLabel: "Order Number",
+    totalLabel: "Total",
+    orderConfirmationEmail: "Order details will be sent to",
+    addToCartToast: (name) => `Added ${name} to cart!`
   }
 };
 
@@ -127,6 +186,7 @@ const PRODUCTS = [
     categoryName_es: "Correas & Arneses",
     categoryName_en: "Leashes & Harnesses",
     price: 34.99,
+    cost: 12.50,
     oldPrice: 55.00,
     badge_es: "ARNÉS PRO ☁️",
     badge_en: "PRO HARNESS ☁️",
@@ -144,6 +204,7 @@ const PRODUCTS = [
     categoryName_es: "Panas & Agua",
     categoryName_en: "Bowls & Water",
     price: 24.99,
+    cost: 9.00,
     oldPrice: 38.00,
     badge_es: "TOP HIDRATACIÓN 💧",
     badge_en: "TOP HYDRATION 💧",
@@ -161,6 +222,7 @@ const PRODUCTS = [
     categoryName_es: "Utensilios & Aseo",
     categoryName_en: "Tools & Grooming",
     price: 22.99,
+    cost: 8.50,
     oldPrice: 35.00,
     badge_es: "UTENSILIO ESTRELLA 🧹",
     badge_en: "STAR TOOL 🧹",
@@ -178,6 +240,7 @@ const PRODUCTS = [
     categoryName_es: "Panas & Agua",
     categoryName_en: "Bowls & Water",
     price: 27.50,
+    cost: 10.00,
     oldPrice: 39.99,
     badge_es: "DÚO PORTÁTIL 🎒",
     badge_en: "PORTABLE DUO 🎒",
@@ -195,6 +258,7 @@ const PRODUCTS = [
     categoryName_es: "Utensilios & Aseo",
     categoryName_en: "Tools & Grooming",
     price: 19.99,
+    cost: 7.50,
     oldPrice: 29.99,
     badge_es: "ANTI-AHOGO 🥗",
     badge_en: "ANTI-CHOKING 🥗",
@@ -212,6 +276,7 @@ const PRODUCTS = [
     categoryName_es: "Correas & Arneses",
     categoryName_en: "Leashes & Harnesses",
     price: 31.99,
+    cost: 11.50,
     oldPrice: 45.00,
     badge_es: "NYLON RESISTENTE 🏃",
     badge_en: "TOUGH NYLON 🏃",
@@ -229,6 +294,7 @@ const PRODUCTS = [
     categoryName_es: "Utensilios & Aseo",
     categoryName_en: "Tools & Grooming",
     price: 18.99,
+    cost: 7.00,
     oldPrice: 29.99,
     badge_es: "PROTECCIÓN UV 🕶️",
     badge_en: "UV PROTECTION 🕶️",
@@ -246,6 +312,7 @@ const PRODUCTS = [
     categoryName_es: "Utensilios & Aseo",
     categoryName_en: "Tools & Grooming",
     price: 16.99,
+    cost: 6.50,
     oldPrice: 25.00,
     badge_es: "LIMADO SEGURO 🔦",
     badge_en: "SAFE GRINDING 🔦",
@@ -263,6 +330,7 @@ const PRODUCTS = [
     categoryName_es: "Utensilios & Aseo",
     categoryName_en: "Tools & Grooming",
     price: 14.50,
+    cost: 5.50,
     oldPrice: 21.00,
     badge_es: "CEPILLO ANTI-PELO 🧹",
     badge_en: "ANTI-SHED BRUSH 🧹",
@@ -280,6 +348,7 @@ const PRODUCTS = [
     categoryName_es: "Utensilios & Aseo",
     categoryName_en: "Tools & Grooming",
     price: 15.99,
+    cost: 6.00,
     oldPrice: 22.00,
     badge_es: "ALIENTO FRESCO 🦷",
     badge_en: "FRESH BREATH 🦷",
@@ -297,6 +366,7 @@ const PRODUCTS = [
     categoryName_es: "Utensilios & Aseo",
     categoryName_en: "Tools & Grooming",
     price: 12.99,
+    cost: 5.00,
     oldPrice: 18.00,
     badge_es: "SENDERISMO 🎒",
     badge_en: "HIKING 🎒",
@@ -314,10 +384,11 @@ const PRODUCTS = [
     categoryName_es: "Packs Ahorro",
     categoryName_en: "Saver Bundles",
     price: 64.99,
+    cost: 35.00,
     oldPrice: 99.99,
     badge_es: "PACK CIELO 35% OFF ☁️",
     badge_en: "35% OFF BUNDLE ☁️",
-    imgUrl: "img/cj_real_harness.jpg",
+    imgUrl: "img/cj_real_goggles.jpg",
     cjSku: "COMBO-1,2,3,7",
     cjVid: ["2085294124968763394", "2608050713071626200", "2085205202347548674", "2084948428033937410"],
     desc_es: "El kit completo de aventura. Incluye Arnés Táctico Pro + Botella HydroGo + Limpiapatas PawClean + Lentes SunShield.",
@@ -331,17 +402,73 @@ let cart = [];
 let activeCategory = "all";
 let searchQuery = "";
 
+// Calcular margen de ganancia por producto
+function getProductMargin(product) {
+  if (!product.cost) return 0;
+  return Math.round(((product.price - product.cost) / product.cost) * 100);
+}
+
+// Validar productos y generar reporte
+function validateProducts() {
+  console.log("📊 REPORTE DE PRODUCTOS - PADOG.com\n");
+  console.log("═".repeat(80));
+
+  let totalRevenue = 0;
+  let totalCost = 0;
+  let missingFields = [];
+
+  PRODUCTS.forEach((p, idx) => {
+    const margin = getProductMargin(p);
+    const revenue = p.price;
+    const profit = revenue - (p.cost || 0);
+
+    totalRevenue += revenue;
+    totalCost += (p.cost || 0);
+
+    // Validar campos requeridos
+    if (!p.name_es || !p.name_en) missingFields.push(`Producto ${p.id}: falta nombre`);
+    if (!p.price || !p.cost) missingFields.push(`Producto ${p.id}: falta precio o costo`);
+    if (!p.imgUrl) missingFields.push(`Producto ${p.id}: falta imagen`);
+
+    console.log(`\n${idx + 1}. ${p.name_es}`);
+    console.log(`   Precio: $${p.price} | Costo: $${p.cost || 'N/A'} | Margen: ${margin}%`);
+    console.log(`   Ganancia: $${profit.toFixed(2)} | Categoría: ${p.categoryName_es}`);
+  });
+
+  console.log("\n" + "═".repeat(80));
+  console.log(`\n💰 TOTALES:`);
+  console.log(`   Ingresos totales (precios): $${totalRevenue.toFixed(2)}`);
+  console.log(`   Costo total de inventario: $${totalCost.toFixed(2)}`);
+  console.log(`   Ganancia bruta potencial: $${(totalRevenue - totalCost).toFixed(2)}`);
+  console.log(`   Margen promedio: ${Math.round((totalRevenue / totalCost - 1) * 100)}%`);
+
+  if (missingFields.length > 0) {
+    console.log("\n⚠️  PROBLEMAS ENCONTRADOS:");
+    missingFields.forEach(p => console.log(`   - ${p}`));
+  } else {
+    console.log("\n✅ Todos los productos están correctamente configurados");
+  }
+
+  console.log("\n" + "═".repeat(80));
+}
+
 document.addEventListener("DOMContentLoaded", () => {
-  applyLanguage(currentLang);
-  renderProducts();
-  setupEventListeners();
-  updateCartUI();
+  try {
+    applyLanguage(currentLang);
+    renderProducts();
+    setupEventListeners();
+    updateCartUI();
+    // validateProducts(); // Comentado temporalmente
+  } catch (e) {
+    console.error("Error loading page:", e);
+  }
 });
 
 function setLanguage(lang) {
   currentLang = lang;
   localStorage.setItem("padog_lang", lang);
   applyLanguage(lang);
+  updateCheckoutLanguage(lang);
   renderProducts();
   updateCartUI();
 }
@@ -431,6 +558,87 @@ function applyLanguage(lang) {
   el("labelEmail", t.labelEmail);
   el("labelAddress", t.labelAddress);
   el("btnPayNow", t.btnPayNow);
+
+  // Checkout Modal Translations
+  const custName = document.getElementById("custName");
+  if (custName) custName.placeholder = t.placeholderName || "Name";
+
+  const custEmail = document.getElementById("custEmail");
+  if (custEmail) custEmail.placeholder = t.placeholderEmail || "Email";
+
+  const custAddress = document.getElementById("custAddress");
+  if (custAddress) custAddress.placeholder = t.placeholderAddress || "Address";
+
+  // Update checkout modal labels
+  const modalTitle = document.getElementById("modalCheckoutTitle");
+  if (modalTitle) modalTitle.innerText = t.modalCheckoutTitle;
+
+  const labelElements = document.querySelectorAll('[id^="label"]');
+  labelElements.forEach(label => {
+    const key = 'label' + label.id.charAt(5).toUpperCase() + label.id.slice(6);
+    if (t[key]) label.innerText = t[key];
+  });
+}
+
+function updateCheckoutLanguage(lang) {
+  const t = TRANSLATIONS[lang];
+  if (!t) return;
+
+  // Update input placeholders
+  const custName = document.getElementById("custName");
+  if (custName) custName.placeholder = t.placeholderName || "Name";
+
+  const custEmail = document.getElementById("custEmail");
+  if (custEmail) custEmail.placeholder = t.placeholderEmail || "Email";
+
+  const custAddress = document.getElementById("custAddress");
+  if (custAddress) custAddress.placeholder = t.placeholderAddress || "Address";
+
+  // Update labels
+  const labelName = document.getElementById("labelName");
+  if (labelName) labelName.innerText = t.labelName;
+
+  const labelEmail = document.getElementById("labelEmail");
+  if (labelEmail) labelEmail.innerText = t.labelEmail;
+
+  const labelAddress = document.getElementById("labelAddress");
+  if (labelAddress) labelAddress.innerText = t.labelAddress;
+
+  const labelCardData = document.getElementById("labelCardData");
+  if (labelCardData) labelCardData.innerText = t.labelCardData;
+
+  // Update button
+  const btnPayNow = document.getElementById("btnPayNow");
+  if (btnPayNow) btnPayNow.innerText = t.btnPayNow;
+
+  // Update modal title and subtitle
+  const modalCheckoutTitle = document.getElementById("modalCheckoutTitle");
+  if (modalCheckoutTitle) modalCheckoutTitle.innerText = t.modalCheckoutTitle;
+
+  const checkoutSubtitle = document.getElementById("checkoutSubtitle");
+  if (checkoutSubtitle) checkoutSubtitle.innerText = t.checkoutSubtitle;
+
+  const checkoutTotalLabel = document.getElementById("checkoutTotalLabel");
+  if (checkoutTotalLabel) checkoutTotalLabel.innerText = t.checkoutTotal;
+
+  const cardSecurityMsg = document.getElementById("cardSecurityMsg");
+  if (cardSecurityMsg) cardSecurityMsg.innerText = t.cardSecurityMsg;
+}
+
+function updateQuickViewLanguage(lang, product) {
+  if (!product) return;
+  const name = product[`name_${lang}`] || product.name_es;
+  const desc = product[`desc_${lang}`] || product.desc_es;
+  const category = product[`categoryName_${lang}`] || product.categoryName_es;
+
+  const quickViewTitle = document.querySelector('#quickViewBody h3');
+  if (quickViewTitle) quickViewTitle.innerText = name;
+
+  const quickViewDesc = document.querySelector('#quickViewBody p');
+  if (quickViewDesc) quickViewDesc.innerText = desc;
+
+  const quickViewCategory = document.querySelector('#quickViewBody [data-category-display]');
+  if (quickViewCategory) quickViewCategory.innerText = category;
 }
 
 function setupEventListeners() {
@@ -566,7 +774,8 @@ function addToCart(productId) {
 
   updateCartUI();
   const name = product[`name_${currentLang}`] || product.name_es;
-  showToast(currentLang === 'es' ? `¡${name} agregado al carrito!` : `Added ${name} to cart!`);
+  const t = TRANSLATIONS[currentLang];
+  showToast(t.addToCartToast(name));
   openCart();
 
   trackEvent('AddToCart', 'AddToCart', 'add_to_cart', {
@@ -674,7 +883,7 @@ function openQuickView(productId) {
           $${p.price.toFixed(2)} <del style="font-size: 0.95rem; color: var(--text-dim); margin-left: 0.4rem;">$${p.oldPrice.toFixed(2)}</del>
         </div>
         <button class="btn btn-primary" style="width: 100%;" onclick="addToCart(${p.id}); closeQuickView();">
-          🛒 ${currentLang === 'es' ? 'COMPRAR ESTE PRODUCTO' : 'BUY THIS PRODUCT'}
+          🛒 ${TRANSLATIONS[currentLang].btnBuyThisProduct}
         </button>
       </div>
     </div>
@@ -690,7 +899,8 @@ function closeQuickView() {
 
 function checkoutSimulate() {
   if (cart.length === 0) {
-    alert(currentLang === 'es' ? "Tu carrito está vacío. Agrega productos antes de comprar." : "Your cart is empty. Add products before checking out.");
+    const t = TRANSLATIONS[currentLang];
+    alert(t.emptyCartCheckoutError);
     return;
   }
   const modal = document.getElementById("checkoutModal");
@@ -700,9 +910,54 @@ function checkoutSimulate() {
 
   const checkoutAmount = document.getElementById("checkoutTotalDisplay");
   if (checkoutAmount) {
-    checkoutAmount.innerHTML = `$${grandTotal.toFixed(2)} ${shipping === 0 ? `<span style="color:#10b981; font-size:0.85rem; font-weight:800;">(${currentLang === 'es' ? '¡ENVÍO GRATIS APLICADO!' : 'FREE SHIPPING APPLIED!'})</span>` : `<span style="color:var(--text-muted); font-size:0.85rem;">(+$4.99 ${currentLang === 'es' ? 'Envío' : 'Shipping'})</span>`}`;
+    const t = TRANSLATIONS[currentLang];
+    checkoutAmount.innerHTML = `$${grandTotal.toFixed(2)} ${shipping === 0 ? `<span style="color:#10b981; font-size:0.85rem; font-weight:800;">(${t.freeShippingApplied})</span>` : `<span style="color:var(--text-muted); font-size:0.85rem;">(+$4.99 ${t.labelShipping})</span>`}`;
   }
+
+  // Close cart drawer and open checkout modal
+  const cartDrawer = document.getElementById("cartDrawer");
+  if (cartDrawer) cartDrawer.classList.remove("active");
+  const cartOverlay = document.getElementById("cartDrawerOverlay");
+  if (cartOverlay) cartOverlay.classList.remove("active");
+
   if (modal) modal.classList.add("active");
+
+  // Mount Stripe Card Element
+  if (stripe && elements) {
+    const cardContainer = document.getElementById("payment-element");
+    if (cardContainer) {
+      try {
+        // Clear container first
+        cardContainer.innerHTML = '';
+
+        // Create card element with professional styling
+        if (!cardElement) {
+          const cardStyle = {
+            base: {
+              fontSize: '16px',
+              color: '#424770',
+              fontFamily: 'system-ui, -apple-system, sans-serif',
+              '::placeholder': { color: '#9ca3af' }
+            },
+            invalid: { color: '#ef4444' }
+          };
+          cardElement = elements.create('card', { style: cardStyle });
+        }
+
+        cardElement.mount(cardContainer);
+
+        // Handle card errors
+        cardElement.addEventListener('change', function(event) {
+          const displayError = document.getElementById('card-errors');
+          if (displayError) {
+            displayError.textContent = event.error ? event.error.message : '';
+          }
+        });
+      } catch (e) {
+        console.error('Card mount error:', e.message);
+      }
+    }
+  }
 
   trackEvent('InitiateCheckout', 'InitiateCheckout', 'begin_checkout', {
     value: grandTotal,
@@ -719,45 +974,95 @@ function closeCheckout() {
 
 async function processOrder(e) {
   e.preventDefault();
-  
+
   const customerName = document.getElementById("custName").value;
   const customerEmail = document.getElementById("custEmail").value;
   const customerAddress = document.getElementById("custAddress").value;
-  const cardNumber = document.getElementById("custCardNumber") ? document.getElementById("custCardNumber").value : "•••• 4242";
+  const btn = document.getElementById("btnPayNow");
+  const btnOriginalText = btn.innerText;
 
-  const orderData = {
-    customer: {
-      name: customerName,
-      email: customerEmail,
-      address: customerAddress
-    },
-    items: cart.map(i => ({ id: i.id, name: i[`name_${currentLang}`] || i.name_es, price: i.price, qty: i.qty, cjSku: i.cjSku, cjVid: i.cjVid })),
-    paymentMethod: `Tarjeta (Stripe SSL **** ${cardNumber.slice(-4)})`
-  };
+  if (!customerName || !customerEmail || !customerAddress) {
+    const t = TRANSLATIONS[currentLang];
+    alert(t.fillAllFieldsError);
+    return;
+  }
+
+  btn.disabled = true;
+  btn.style.opacity = '0.6';
+  btn.style.cursor = 'not-allowed';
+  const originalText = btn.innerText;
+  btn.innerText = currentLang === 'es' ? '⏳ Procesando pago...' : '⏳ Processing payment...';
 
   try {
-    const res = await fetch('/api/checkout', {
+    // Step 1: Create payment intent
+    const customerData = { name: customerName, email: customerEmail };
+    const createRes = await fetch('/api/create-payment-intent', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        customer: customerData,
+        items: cart
+      })
+    });
+
+    const createData = await createRes.json();
+    if (!createData.ok) {
+      throw new Error(createData.error || 'Failed to create payment intent');
+    }
+
+    currentPaymentIntent = createData.clientSecret;
+    const paymentIntentId = currentPaymentIntent.split('_secret_')[0];
+
+    // Step 2: Confirm payment with Stripe using Card Element
+    const { paymentIntent, error: confirmError } = await stripe.confirmCardPayment(currentPaymentIntent, {
+      payment_method: {
+        card: cardElement,
+        billing_details: {
+          name: customerName,
+          email: customerEmail
+        }
+      }
+    });
+
+    if (confirmError) {
+      throw new Error(confirmError.message);
+    }
+
+    if (!paymentIntent) {
+      throw new Error('Payment intent not found');
+    }
+
+    // Check if payment was successful
+    if (paymentIntent.status !== 'succeeded') {
+      throw new Error(`Payment failed with status: ${paymentIntent.status}`);
+    }
+
+    // Step 3: Confirm order on backend
+    const orderData = {
+      customer: {
+        name: customerName,
+        email: customerEmail,
+        address: customerAddress
+      },
+      items: cart.map(i => ({ id: i.id, name: i[`name_${currentLang}`] || i.name_es, price: i.price, qty: i.qty, cjSku: i.cjSku, cjVid: i.cjVid })),
+      paymentIntentId: paymentIntentId
+    };
+
+    const checkoutRes = await fetch('/api/checkout', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(orderData)
     });
 
-    const data = await res.json();
-    if (data.ok) {
-      alert(currentLang === 'es'
-        ? `Pedido registrado (modo prueba)\n\nNúmero de Orden: ${data.order.id}\nTotal: $${data.order.total.toFixed(2)}\n\nTodavía no se procesó ningún pago real ni se envió a CJ Dropshipping — falta conectar Stripe y activar el envío real.`
-        : `Order registered (test mode)\n\nOrder Number: ${data.order.id}\nTotal: $${data.order.total.toFixed(2)}\n\nNo real payment was processed and nothing was sent to CJ Dropshipping yet — Stripe and real fulfillment still need to be connected.`
-      );
+    const checkoutData = await checkoutRes.json();
+    if (checkoutData.ok) {
+      const t = TRANSLATIONS[currentLang];
+      alert(`${t.paymentSuccess}\n\n${t.orderNumberLabel}: ${checkoutData.order.id}\n${t.totalLabel}: $${checkoutData.order.total.toFixed(2)}\n\n${t.orderConfirmationEmail} ${customerEmail}`);
 
-      // Deliberately a custom event, not the standard "Purchase" conversion
-      // event — no real payment has happened yet, and firing Purchase here
-      // would feed ad platforms fake conversion data. Switch this to a real
-      // 'Purchase'/'CompletePayment' event only once Stripe confirms an
-      // actual charge server-side.
-      trackEvent('Lead', 'SubmitForm', 'order_registered_test_mode', {
-        value: data.order.total,
+      trackEvent('Purchase', 'CompletePayment', 'stripe_payment_success', {
+        value: checkoutData.order.total,
         currency: 'USD',
-        content_ids: data.order.items.map(i => String(i.id))
+        content_ids: checkoutData.order.items.map(i => String(i.id))
       });
 
       cart = [];
@@ -765,12 +1070,18 @@ async function processOrder(e) {
       closeCheckout();
       closeCart();
     } else {
-      alert(data.message || (currentLang === 'es' ? "Ocurrió un error al procesar la compra." : "Something went wrong processing the order."));
+      throw new Error(checkoutData.message || 'Failed to complete order');
     }
   } catch (err) {
+    console.error('Order processing error:', err);
     alert(currentLang === 'es'
-      ? "No se pudo registrar el pedido — revisá tu conexión e intentá de nuevo."
-      : "Couldn't register the order — check your connection and try again.");
+      ? `Error: ${err.message}`
+      : `Error: ${err.message}`);
+  } finally {
+    btn.disabled = false;
+    btn.style.opacity = '1';
+    btn.style.cursor = 'pointer';
+    btn.innerText = originalText || btnOriginalText;
   }
 }
 
