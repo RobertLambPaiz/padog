@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Contenido — 100 Videos | PADOG.com</title>
+  <link rel="stylesheet" href="styles.css?v=20260806">
+  <style>
+    body { background: #060911; color: #f8fafc; }
+    .admin-nav { background: #0c101c; border-bottom: 1px solid var(--border-dark); padding: 1rem 1.5rem; display: flex; justify-content: space-between; align-items: center; }
+    .admin-card { background: #0f1523; border: 1px solid var(--border-dark); border-radius: 14px; padding: 1.5rem; margin-bottom: 1.5rem; }
+    .metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1.1rem; margin-bottom: 1.75rem; }
+    .metric-card { background: #131b2e; border: 1px solid var(--border-dark); border-radius: 12px; padding: 1.1rem; }
+    .metric-value { font-family: var(--font-title); font-size: 1.6rem; font-weight: 900; color: var(--primary-orange); margin-top: 0.2rem; }
+    .filters { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+    .pill { font-size: 0.78rem; font-weight: 700; padding: 0.35rem 0.8rem; border-radius: 999px; border: 1px solid var(--border-dark); background: #0f1523; color: var(--text-muted); cursor: pointer; }
+    .pill.active { background: var(--accent-cyan); color: #04121a; border-color: var(--accent-cyan); }
+    .video-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 0.85rem; }
+    .video-card { background: #0f1523; border: 1px solid var(--border-dark); border-radius: 12px; padding: 1rem; display: flex; flex-direction: column; gap: 0.6rem; }
+    .video-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; color: var(--text-muted); }
+    .video-hook { font-size: 0.88rem; line-height: 1.4; margin: 0; }
+    select, input[type="text"], input[type="url"] { width: 100%; padding: 0.55rem 0.7rem; background: #080b12; border: 1px solid var(--border-dark); border-radius: 8px; color: #fff; font-size: 0.85rem; font-family: inherit; }
+    .field-label { font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 0.25rem; display: block; }
+    .platform-row { display: flex; gap: 0.4rem; }
+    .platform-btn { flex: 1; font-size: 0.76rem; font-weight: 700; padding: 0.4rem 0.5rem; border-radius: 7px; border: 1px solid var(--border-dark); background: #131b2e; color: var(--text-muted); cursor: pointer; text-align: center; }
+    .platform-btn.published { background: rgba(16,185,129,0.15); border-color: #10b981; color: #10b981; }
+    .platform-btn.error { background: rgba(239,68,68,0.15); border-color: #ef4444; color: #ef4444; }
+    .stage-idea { color: #94a3b8; }
+    .stage-imagen { color: #38bdf8; }
+    .stage-video { color: #a78bfa; }
+    .stage-editado { color: #fbbf24; }
+    .stage-publicado { color: #10b981; }
+  </style>
+</head>
+<body>
+
+  <div class="admin-nav">
+    <div class="logo">
+      <div class="logo-badge">🎬</div>
+      <span class="logo-name">PADOG<span>.com</span> <small style="font-size:0.8rem; color:var(--accent-cyan); font-weight:700;">CONTENIDO — 100 VIDEOS</small></span>
+    </div>
+    <div style="display:flex; gap:0.6rem;">
+      <a href="admin.html" class="btn btn-secondary" style="font-size:0.85rem; padding:0.4rem 1rem;">📊 PANEL DE PEDIDOS</a>
+      <a href="index.html" class="btn btn-secondary" style="font-size:0.85rem; padding:0.4rem 1rem;">🌐 IR A LA TIENDA</a>
+    </div>
+  </div>
+
+  <div class="container" style="padding-top: 2rem; padding-bottom: 4rem;">
+
+    <div class="admin-card" style="background:#131b2e;">
+      <p style="margin:0; font-size:0.85rem; color:var(--text-muted); line-height:1.6;">
+        Flujo por video: <strong style="color:#94a3b8;">idea</strong> → <strong style="color:#38bdf8;">imagen (Nano Banana)</strong> → <strong style="color:#a78bfa;">video (Whisk/Veo)</strong> → <strong style="color:#fbbf24;">editado (CapCut)</strong> → <strong style="color:#10b981;">publicado</strong>.
+        Publicar en Instagram es real una vez que cargues <code>meta_ig_business_id</code> y <code>meta_access_token</code> en la configuración del panel de pedidos — hasta entonces el botón va a mostrar un error claro en vez de fallar en silencio. TikTok y YouTube todavía no están conectados.
+      </p>
+    </div>
+
+    <div class="metrics-grid">
+      <div class="metric-card"><div style="font-size:0.78rem; color:var(--text-muted);">TOTAL</div><div class="metric-value" id="mTotal">100</div></div>
+      <div class="metric-card"><div style="font-size:0.78rem; color:var(--text-muted);">IDEA</div><div class="metric-value" id="mIdea" style="color:#94a3b8;">0</div></div>
+      <div class="metric-card"><div style="font-size:0.78rem; color:var(--text-muted);">IMAGEN</div><div class="metric-value" id="mImagen" style="color:#38bdf8;">0</div></div>
+      <div class="metric-card"><div style="font-size:0.78rem; color:var(--text-muted);">VIDEO</div><div class="metric-value" id="mVideo" style="color:#a78bfa;">0</div></div>
+      <div class="metric-card"><div style="font-size:0.78rem; color:var(--text-muted);">EDITADO</div><div class="metric-value" id="mEditado" style="color:#fbbf24;">0</div></div>
+      <div class="metric-card"><div style="font-size:0.78rem; color:var(--text-muted);">PUBLICADO</div><div class="metric-value" id="mPublicado" style="color:#10b981;">0</div></div>
+    </div>
+
+    <div class="filters" id="statusFilters"></div>
+
+    <div class="video-grid" id="videoGrid"></div>
+
+  </div>
+
+  <script>
+    const STAGE_LABELS = { idea: 'Idea', imagen: 'Imagen', video: 'Video', editado: 'Editado', publicado: 'Publicado' };
+    let ALL_VIDEOS = [];
+    let STAGES = [];
+    let activeFilter = 'all';
+
+    document.addEventListener('DOMContentLoaded', loadContent);
+
+    async function loadContent() {
+      try {
+        const res = await fetch('/api/admin/content');
+        const data = await res.json();
+        if (!data.ok) return;
+        STAGES = data.stages;
+        ALL_VIDEOS = data.videos;
+        renderFilters();
+        renderMetrics();
+        renderGrid();
+      } catch (e) {
+        console.log('Error loading content pipeline', e);
+      }
+    }
+
+    function renderFilters() {
+      const el = document.getElementById('statusFilters');
+      const pills = ['all', ...STAGES].map(s => {
+        const label = s === 'all' ? 'Todos' : STAGE_LABELS[s];
+        return `<button class="pill ${activeFilter === s ? 'active' : ''}" data-filter="${s}">${label}</button>`;
+      }).join('');
+      el.innerHTML = pills;
+      el.querySelectorAll('.pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeFilter = btn.getAttribute('data-filter');
+          renderFilters();
+          renderGrid();
+        });
+      });
+    }
+
+    function renderMetrics() {
+      document.getElementById('mTotal').innerText = ALL_VIDEOS.length;
+      for (const s of STAGES) {
+        const count = ALL_VIDEOS.filter(v => v.status === s).length;
+        const el = document.getElementById('m' + s.charAt(0).toUpperCase() + s.slice(1));
+        if (el) el.innerText = count;
+      }
+    }
+
+    function renderGrid() {
+      const grid = document.getElementById('videoGrid');
+      const list = activeFilter === 'all' ? ALL_VIDEOS : ALL_VIDEOS.filter(v => v.status === activeFilter);
+
+      grid.innerHTML = list.map(v => `
+        <div class="video-card" data-n="${v.n}">
+          <div class="video-top">
+            <span>#${String(v.n).padStart(3, '0')} · ${v.product}</span>
+            <span class="stage-${v.status}">${STAGE_LABELS[v.status]}</span>
+          </div>
+          <p class="video-hook">${escapeHtml(v.hook)}</p>
+
+          <div>
+            <label class="field-label">Etapa</label>
+            <select onchange="updateVideo(${v.n}, {status: this.value})">
+              ${STAGES.map(s => `<option value="${s}" ${s === v.status ? 'selected' : ''}>${STAGE_LABELS[s]}</option>`).join('')}
+            </select>
+          </div>
+
+          <div>
+            <label class="field-label">URL pública del video editado</label>
+            <input type="url" placeholder="https://..." value="${escapeHtml(v.videoUrl || '')}" onblur="updateVideo(${v.n}, {videoUrl: this.value})">
+          </div>
+
+          <div>
+            <label class="field-label">Caption</label>
+            <input type="text" value="${escapeHtml(v.caption || '')}" onblur="updateVideo(${v.n}, {caption: this.value})">
+          </div>
+
+          <div class="platform-row">
+            <button class="platform-btn ${v.platforms.instagram.status}" onclick="publish(${v.n}, 'instagram')">
+              ${v.platforms.instagram.status === 'published' ? '✓ Instagram' : v.platforms.instagram.status === 'error' ? '✗ Instagram' : 'IG'}
+            </button>
+            <button class="platform-btn ${v.platforms.tiktok.status}" onclick="publish(${v.n}, 'tiktok')">TikTok</button>
+            <button class="platform-btn ${v.platforms.youtube.status}" onclick="publish(${v.n}, 'youtube')">YouTube</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function updateVideo(n, patch) {
+      try {
+        const res = await fetch(`/api/admin/content/${n}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(patch)
+        });
+        const data = await res.json();
+        if (data.ok) {
+          const idx = ALL_VIDEOS.findIndex(v => v.n === n);
+          if (idx !== -1) ALL_VIDEOS[idx] = data.video;
+          renderMetrics();
+        }
+      } catch (e) {
+        alert('No se pudo guardar: ' + e.message);
+      }
+    }
+
+    async function publish(n, platform) {
+      const video = ALL_VIDEOS.find(v => v.n === n);
+      if (!video) return;
+      if (!video.videoUrl) {
+        alert('Cargá primero la URL pública del video editado.');
+        return;
+      }
+      if (!confirm(`¿Publicar el video #${String(n).padStart(3, '0')} en ${platform}?`)) return;
+
+      try {
+        const res = await fetch(`/api/admin/content/${n}/publish/${platform}`, { method: 'POST' });
+        const data = await res.json();
+        if (data.ok) {
+          alert(`✅ Publicado en ${platform}.`);
+        } else {
+          alert(`❌ ${data.message}`);
+        }
+      } catch (e) {
+        alert('Error de red: ' + e.message);
+      } finally {
+        loadContent();
+      }
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+  </script>
+
+</body>
+</html>

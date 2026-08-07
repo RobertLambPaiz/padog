@@ -29,10 +29,11 @@ app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// config.json (admin password, API keys) and orders.json (customer PII) must
-// never be served as static files — block them before the static middleware
-// gets a chance to. Server-side code still reads them directly via fs.
-app.use(['/config.json', '/orders.json'], (req, res) => res.status(404).end());
+// config.json (admin password, API keys), orders.json (customer PII), and
+// the content-pipeline data must never be served as static files — block
+// them before the static middleware gets a chance to. Server-side code
+// still reads them directly via fs.
+app.use(['/config.json', '/orders.json', '/data'], (req, res) => res.status(404).end());
 
 // admin.html and every /api/admin/* route show customer PII and store
 // secrets - previously reachable by anyone with the URL, no password check
@@ -46,12 +47,13 @@ function requireAdminAuth(req, res, next) {
   res.set('WWW-Authenticate', 'Basic realm="PADOG Admin"');
   return res.status(401).send('Autenticación requerida.');
 }
-app.use(['/admin.html', '/api/admin'], requireAdminAuth);
+app.use(['/admin.html', '/content.html', '/api/admin'], requireAdminAuth);
 
 app.use(express.static(path.join(__dirname)));
 
 const CONFIG_PATH = path.join(__dirname, 'config.json');
 const ORDERS_PATH = path.join(__dirname, 'orders.json');
+const CONTENT_PATH = path.join(__dirname, 'data', 'content-pipeline.json');
 
 function getConfig() {
   try {
@@ -77,6 +79,69 @@ function getOrders() {
 
 function saveOrders(orders) {
   fs.writeFileSync(ORDERS_PATH, JSON.stringify(orders, null, 2));
+}
+
+function getContentPipeline() {
+  try {
+    return JSON.parse(fs.readFileSync(CONTENT_PATH, 'utf8'));
+  } catch (e) {
+    return { stages: ['idea', 'imagen', 'video', 'editado', 'publicado'], videos: [] };
+  }
+}
+
+function saveContentPipeline(data) {
+  fs.writeFileSync(CONTENT_PATH, JSON.stringify(data, null, 2));
+}
+
+// ---------------------------------------------------------------------
+// Instagram Graph API — Content Publishing (schema confirmed against
+// Meta's current docs: graph.instagram.com v25.0). Only ever called from
+// the admin-only /publish/instagram route below, one video at a time.
+// ---------------------------------------------------------------------
+const IG_BASE = 'https://graph.instagram.com/v25.0';
+
+function wait(ms) { return new Promise((r) => setTimeout(r, ms)); }
+
+async function publishReelToInstagram(videoUrl, caption) {
+  const config = getConfig();
+  const igId = config.meta_ig_business_id;
+  const token = config.meta_access_token;
+  if (!igId || !token) {
+    throw new Error('Faltan meta_ig_business_id y/o meta_access_token en config.json — todavía no hay cuenta de Meta conectada.');
+  }
+
+  // 1. Create the media container.
+  const createRes = await fetch(`${IG_BASE}/${igId}/media?` + new URLSearchParams({
+    media_type: 'REELS',
+    video_url: videoUrl,
+    caption: caption || '',
+    access_token: token
+  }), { method: 'POST' });
+  const createJson = await createRes.json();
+  if (!createJson.id) throw new Error(`Instagram rechazó el container: ${JSON.stringify(createJson.error || createJson)}`);
+  const containerId = createJson.id;
+
+  // 2. Poll processing status — up to ~5 minutes, once per 10s, per Meta's guidance.
+  let status = 'IN_PROGRESS';
+  for (let i = 0; i < 30; i++) {
+    await wait(10000);
+    const statusRes = await fetch(`${IG_BASE}/${containerId}?fields=status_code&access_token=${token}`);
+    const statusJson = await statusRes.json();
+    status = statusJson.status_code;
+    if (status === 'FINISHED' || status === 'ERROR' || status === 'EXPIRED') break;
+  }
+  if (status !== 'FINISHED') {
+    throw new Error(`El video no terminó de procesar a tiempo (estado: ${status}). Probá de nuevo en unos minutos.`);
+  }
+
+  // 3. Publish the container.
+  const publishRes = await fetch(`${IG_BASE}/${igId}/media_publish?` + new URLSearchParams({
+    creation_id: containerId,
+    access_token: token
+  }), { method: 'POST' });
+  const publishJson = await publishRes.json();
+  if (!publishJson.id) throw new Error(`Instagram rechazó la publicación: ${JSON.stringify(publishJson.error || publishJson)}`);
+  return publishJson.id;
 }
 
 // ---------------------------------------------------------------------
@@ -294,6 +359,63 @@ app.post('/api/admin/orders/:id/cj-submit', async (req, res) => {
   } catch (e) {
     res.status(502).json({ ok: false, message: e.message });
   }
+});
+
+// ---------------------------------------------------------------------
+// 5. API: Content pipeline — the 100-video tracker (idea -> imagen ->
+//    video -> editado -> publicado). Publishing is real once credentials
+//    exist in config.json, but every publish is still one explicit click
+//    on one specific video — nothing here runs on a schedule or in bulk.
+// ---------------------------------------------------------------------
+app.get('/api/admin/content', (req, res) => {
+  res.json({ ok: true, ...getContentPipeline() });
+});
+
+app.patch('/api/admin/content/:n', (req, res) => {
+  const data = getContentPipeline();
+  const video = data.videos.find(v => v.n === Number(req.params.n));
+  if (!video) return res.status(404).json({ ok: false, message: 'Video no encontrado.' });
+
+  const { status, videoUrl, caption } = req.body;
+  if (status !== undefined) {
+    if (!data.stages.includes(status)) return res.status(400).json({ ok: false, message: 'Estado inválido.' });
+    video.status = status;
+  }
+  if (videoUrl !== undefined) video.videoUrl = videoUrl;
+  if (caption !== undefined) video.caption = caption;
+
+  saveContentPipeline(data);
+  res.json({ ok: true, video });
+});
+
+app.post('/api/admin/content/:n/publish/instagram', async (req, res) => {
+  const data = getContentPipeline();
+  const video = data.videos.find(v => v.n === Number(req.params.n));
+  if (!video) return res.status(404).json({ ok: false, message: 'Video no encontrado.' });
+  if (!video.videoUrl) return res.status(400).json({ ok: false, message: 'Este video todavía no tiene una URL pública cargada.' });
+
+  try {
+    const mediaId = await publishReelToInstagram(video.videoUrl, video.caption);
+    video.platforms.instagram = { status: 'published', mediaId, publishedAt: new Date().toISOString(), error: null };
+    video.status = 'publicado';
+    saveContentPipeline(data);
+    res.json({ ok: true, mediaId });
+  } catch (e) {
+    video.platforms.instagram = { status: 'error', mediaId: null, publishedAt: null, error: e.message };
+    saveContentPipeline(data);
+    res.status(502).json({ ok: false, message: e.message });
+  }
+});
+
+// TikTok and YouTube publishing aren't wired up yet — both need their own
+// developer app + OAuth setup first. These routes exist so the admin UI
+// has something consistent to call, and fail with a clear message instead
+// of a broken button.
+app.post('/api/admin/content/:n/publish/tiktok', (req, res) => {
+  res.status(501).json({ ok: false, message: 'TikTok todavía no está conectado — falta crear la app de desarrollador y dar de alta las credenciales.' });
+});
+app.post('/api/admin/content/:n/publish/youtube', (req, res) => {
+  res.status(501).json({ ok: false, message: 'YouTube todavía no está conectado — falta crear el proyecto en Google Cloud y dar de alta las credenciales.' });
 });
 
 // Start Server
