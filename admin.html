@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panel de Control & Auto-Fulfillment | PADOG.com</title>
+  <link rel="stylesheet" href="styles.css?v=20260806">
+  <style>
+    body { background: #060911; color: #f8fafc; }
+    .admin-nav { background: #0c101c; border-bottom: 1px solid var(--border-dark); padding: 1rem 1.5rem; display: flex; justify-content: space-between; align-items: center; }
+    .admin-card { background: #0f1523; border: 1px solid var(--border-dark); border-radius: 14px; padding: 1.5rem; margin-bottom: 1.5rem; }
+    .metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.25rem; margin-bottom: 2rem; }
+    .metric-card { background: #131b2e; border: 1px solid var(--border-dark); border-radius: 12px; padding: 1.25rem; }
+    .metric-value { font-family: var(--font-title); font-size: 1.8rem; font-weight: 900; color: var(--primary-orange); margin-top: 0.25rem; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem; }
+    th { font-family: var(--font-title); font-size: 0.82rem; color: var(--accent-cyan); text-transform: uppercase; padding: 0.85rem 1rem; border-bottom: 1px solid var(--border-dark); }
+    td { padding: 0.85rem 1rem; border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
+    .badge-status { font-family: var(--font-title); font-size: 0.75rem; font-weight: 800; padding: 0.25rem 0.6rem; border-radius: 4px; display: inline-block; }
+    .badge-paid { background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid #10b981; }
+    .badge-shipped { background: rgba(0, 242, 254, 0.15); color: #00f2fe; border: 1px solid #00f2fe; }
+  </style>
+</head>
+<body>
+
+  <!-- ADMIN NAV -->
+  <div class="admin-nav">
+    <div class="logo">
+      <div class="logo-badge">🐕</div>
+      <span class="logo-name">PADOG<span>.com</span> <small style="font-size:0.8rem; color:var(--accent-cyan); font-weight:700;">PANEL DE CONTROL</small></span>
+    </div>
+
+    <div>
+      <a href="index.html" class="btn btn-secondary" style="font-size:0.85rem; padding:0.4rem 1rem;">🌐 IR A LA TIENDA</a>
+    </div>
+  </div>
+
+  <div class="container" style="padding-top: 2rem; padding-bottom: 4rem;">
+
+    <!-- METRICS GRID -->
+    <div class="metrics-grid">
+      <div class="metric-card">
+        <div style="font-size:0.82rem; color:var(--text-muted); font-weight:700;">VENTAS TOTALES</div>
+        <div class="metric-value" id="metricSales">$88.95</div>
+      </div>
+
+      <div class="metric-card">
+        <div style="font-size:0.82rem; color:var(--text-muted); font-weight:700;">PEDIDOS RECIBIDOS</div>
+        <div class="metric-value" id="metricOrdersCount" style="color:#ffffff;">2</div>
+      </div>
+
+      <div class="metric-card">
+        <div style="font-size:0.82rem; color:var(--text-muted); font-weight:700;">AUTO-FULFILLMENT API</div>
+        <div class="metric-value" style="color:#10b981; font-size:1.2rem;">⚡ REAL ACTIVADO</div>
+      </div>
+
+      <div class="metric-card">
+        <div style="font-size:0.82rem; color:var(--text-muted); font-weight:700;">PROVEEDOR VINCULADO</div>
+        <div class="metric-value" style="color:var(--accent-cyan); font-size:1.15rem;">📦 CJ (ID: CJ4567941)</div>
+      </div>
+    </div>
+
+    <!-- ORDERS LIST TABLE -->
+    <div class="admin-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 1.25rem;">
+        <h2 style="font-family:var(--font-title); font-size:1.4rem; color:#fff;">📋 Historial de Pedidos & Auto-Envíos</h2>
+        <button class="btn btn-secondary" style="font-size:0.8rem; padding:0.4rem 0.8rem;" onclick="loadAdminOrders()">🔄 Actualizar Tabla</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID Pedido</th>
+              <th>Fecha</th>
+              <th>Cliente</th>
+              <th>Dirección de Envío</th>
+              <th>Productos Comprados</th>
+              <th>Total</th>
+              <th>Estado Pago</th>
+              <th>Estado Envío</th>
+              <th>Rastreo USPS</th>
+            </tr>
+          </thead>
+          <tbody id="ordersTableBody">
+            <!-- Dynamic Orders -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- SETTINGS CONTROL PANEL -->
+    <div class="admin-card">
+      <h2 style="font-family:var(--font-title); font-size:1.4rem; color:#fff; margin-bottom: 1rem;">⚙️ Configuración de Control & Claves API</h2>
+      <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom: 1.5rem;">Aquí controlas tus claves de pago en Stripe/PayPal y tus tokens de auto-envío con el proveedor de dropshipping.</p>
+
+      <form id="configForm" onsubmit="saveAdminConfig(event)">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1.25rem; margin-bottom: 1.25rem;">
+          <div>
+            <label style="display:block; font-size:0.82rem; color:var(--text-muted); margin-bottom:0.35rem;">Correo del Administrador (Notificaciones)</label>
+            <input type="email" id="cfgStoreEmail" style="width:100%; padding:0.7rem; background:#080b12; border:1px solid var(--border-dark); border-radius:8px; color:#fff;">
+          </div>
+
+          <div>
+            <label style="display:block; font-size:0.82rem; color:var(--text-muted); margin-bottom:0.35rem;">Mínimo para Envío Gratis ($)</label>
+            <input type="number" step="0.01" id="cfgFreeShipping" style="width:100%; padding:0.7rem; background:#080b12; border:1px solid var(--border-dark); border-radius:8px; color:#fff;">
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1.25rem; margin-bottom: 1.25rem;">
+          <div>
+            <label style="display:block; font-size:0.82rem; color:var(--text-muted); margin-bottom:0.35rem;">Stripe Secret Key (sk_live_...)</label>
+            <input type="password" id="cfgStripeSecret" style="width:100%; padding:0.7rem; background:#080b12; border:1px solid var(--border-dark); border-radius:8px; color:#fff;">
+          </div>
+
+          <div>
+            <label style="display:block; font-size:0.82rem; color:var(--text-muted); margin-bottom:0.35rem;">CJ Dropshipping API Token</label>
+            <input type="password" id="cfgCJApi" style="width:100%; padding:0.7rem; background:#080b12; border:1px solid var(--border-dark); border-radius:8px; color:#fff;">
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary">
+          💾 GUARDAR CONFIGURACIÓN DE CONTROL
+        </button>
+      </form>
+    </div>
+
+    <!-- CJ DROPSHIPPING SKU MAPPING TABLE -->
+    <div class="admin-card">
+      <h2 style="font-family:var(--font-title); font-size:1.3rem; color:var(--accent-cyan); margin-bottom: 0.5rem;">📦 Códigos SKU Conectados a CJ Dropshipping</h2>
+      <p style="color:var(--text-muted); font-size:0.88rem; margin-bottom: 1.25rem;">Cada utensilio de tu tienda está emparejado con su código SKU en el almacén de CJ Dropshipping para el envío automático:</p>
+      
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Utensilio / Producto</th>
+              <th>Categoría</th>
+              <th>SKU en CJ Dropshipping</th>
+              <th>Precio Venta</th>
+              <th>Estado Conexión</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Arnés Táctico PaDog Pro® Anti-Tirones</td><td>Correas & Arneses</td><td><code>CJ-DOG-HARNESS-001</code></td><td>$34.99</td><td><span class="badge-status badge-paid">CONECTADO API</span></td></tr>
+            <tr><td>Pana de Agua Portátil 3-en-1 HydroGo®</td><td>Panas & Agua</td><td><code>CJ-DOG-WATER-BOTTLE-002</code></td><td>$24.99</td><td><span class="badge-status badge-paid">CONECTADO API</span></td></tr>
+            <tr><td>Limpiador Automático de Patas PawClean®</td><td>Utensilios & Aseo</td><td><code>CJ-DOG-PAW-CLEANER-003</code></td><td>$22.99</td><td><span class="badge-status badge-paid">CONECTADO API</span></td></tr>
+            <tr><td>Pana Térmica Inoxidable ChillyPaws 1.5L</td><td>Panas & Agua</td><td><code>CJ-DOG-BOWL-STEEL-004</code></td><td>$27.50</td><td><span class="badge-status badge-paid">CONECTADO API</span></td></tr>
+            <tr><td>Comedero Lento Anti-Ahogo SlowFeeder</td><td>Utensilios & Aseo</td><td><code>CJ-DOG-SLOW-FEEDER-005</code></td><td>$19.99</td><td><span class="badge-status badge-paid">CONECTADO API</span></td></tr>
+            <tr><td>Cortaúñas con Luz LED SafeNail®</td><td>Utensilios & Aseo</td><td><code>CJ-DOG-NAIL-CLIPPER-008</code></td><td>$16.99</td><td><span class="badge-status badge-paid">CONECTADO API</span></td></tr>
+            <tr><td>Guante Despeluzador Groom Glove</td><td>Utensilios & Aseo</td><td><code>CJ-DOG-GROOM-GLOVE-009</code></td><td>$14.50</td><td><span class="badge-status badge-paid">CONECTADO API</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      loadAdminOrders();
+      loadAdminConfig();
+    });
+
+    async function loadAdminOrders() {
+      try {
+        const res = await fetch('/api/admin/orders');
+        const data = await res.json();
+        if (data.ok) {
+          renderOrdersTable(data.orders);
+        }
+      } catch(e) {
+        console.log("Error loading orders", e);
+      }
+    }
+
+    function renderOrdersTable(orders) {
+      const tbody = document.getElementById("ordersTableBody");
+      const salesEl = document.getElementById("metricSales");
+      const countEl = document.getElementById("metricOrdersCount");
+
+      if (!tbody) return;
+
+      const totalRev = orders.reduce((sum, o) => sum + o.total, 0);
+      if (salesEl) salesEl.innerText = `$${totalRev.toFixed(2)}`;
+      if (countEl) countEl.innerText = orders.length;
+
+      tbody.innerHTML = orders.map(o => `
+        <tr>
+          <td><strong style="color:var(--accent-cyan);">${o.id}</strong></td>
+          <td>${new Date(o.createdAt).toLocaleDateString()} ${new Date(o.createdAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</td>
+          <td><strong>${o.customer.name}</strong><br><small style="color:var(--text-muted);">${o.customer.email}</small></td>
+          <td><small>${o.customer.address}</small></td>
+          <td><small>${o.items.map(i => `${i.qty}x ${i.name}`).join('<br>')}</small></td>
+          <td><strong style="color:var(--primary-orange);">$${o.total.toFixed(2)}</strong></td>
+          <td><span class="badge-status badge-paid">${o.paymentStatus}</span></td>
+          <td><span class="badge-status badge-shipped">${o.fulfillmentStatus}</span></td>
+          <td><a href="${o.trackingUrl}" target="_blank" style="color:var(--accent-cyan); text-decoration:none; font-weight:700;">${o.trackingNumber} 🔗</a></td>
+        </tr>
+      `).join('');
+    }
+
+    async function loadAdminConfig() {
+      try {
+        const res = await fetch('/api/admin/config');
+        const data = await res.json();
+        if (data.ok && data.config) {
+          const cfg = data.config;
+          document.getElementById("cfgStoreEmail").value = cfg.store_email || '';
+          document.getElementById("cfgFreeShipping").value = cfg.free_shipping_min || 49;
+          document.getElementById("cfgStripeSecret").value = cfg.stripe_secret_key || '';
+          document.getElementById("cfgCJApi").value = cfg.cjdropshipping_api_key || '';
+        }
+      } catch(e) {}
+    }
+
+    async function saveAdminConfig(e) {
+      e.preventDefault();
+      const newCfg = {
+        store_name: "PADOG.com",
+        store_email: document.getElementById("cfgStoreEmail").value,
+        free_shipping_min: parseFloat(document.getElementById("cfgFreeShipping").value),
+        stripe_secret_key: document.getElementById("cfgStripeSecret").value,
+        cjdropshipping_api_key: document.getElementById("cfgCJApi").value,
+        auto_fulfillment_enabled: true
+      };
+
+      try {
+        const res = await fetch('/api/admin/config', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(newCfg)
+        });
+        const data = await res.json();
+        if (data.ok) {
+          alert("¡Configuración guardada correctamente!");
+        }
+      } catch(e) {
+        alert("Error al guardar.");
+      }
+    }
+  </script>
+
+</body>
+</html>

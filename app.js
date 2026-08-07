@@ -1,0 +1,744 @@
+/* ==========================================================================
+   PADOG.com — Multi-Language Engine (Español 🇪🇸 / English 🇺🇸)
+   Automatic Browser Language Detection + Manual Switcher
+   ========================================================================== */
+
+const TRANSLATIONS = {
+  es: {
+    announcement: "☁️ <strong>BIENVENIDO A PADOG.com</strong> — El Cielo Terrenal de los Perros | 🚚 <strong>ENVÍO GRATIS A TODO EL PAÍS</strong> en compras de $50+",
+    navHome: "Inicio",
+    navProducts: "Nuestros Productos",
+    navWhyUs: "¿Por qué Elegirnos?",
+    navGuarantee: "Garantía & Envíos",
+    navReviews: "Por Qué PADOG",
+    heroTag: "☁️🫧 EL PARAÍSO TERRENAL DE TU MEJOR AMIGO 🐾",
+    heroTitle: "Donde cada perro vive <span>como en el cielo.</span>",
+    heroDesc: "En <strong>PADOG.com</strong> creamos el espacio ideal para consentir a tu mascota. Explora nuestros <strong>utensilios de aseo e hidratación</strong>, <strong>panas de agua portátiles 3-en-1</strong>, <strong>arneses tácticos anti-tirones</strong> y <strong>accesorios de máximo confort</strong> diseñados para su felicidad diaria.",
+    heroBadge1: "💧 Panas & Bebederos 3-en-1",
+    heroBadge2: "🧹 Limpiapatas de Silicona 360°",
+    heroBadge3: "🦮 Arneses Tácticos Anti-Tirones",
+    btnExplore: "🛒 EXPLORAR CATÁLOGO DE PRODUCTOS",
+    btnMission: "🌟 CONOCE NUESTRA MISIÓN",
+    topCardTag: "CORREAS & ARNESES",
+    topCardTitle: "Arnés Táctico PaDog Pro® Anti-Tirones",
+    topCardReviews: "",
+    btnBuyTop: "⚡ COMPRAR AHORA CON 35% OFF",
+    catSubtitle: "CATÁLOGO EXCLUSIVO PADOG.COM",
+    catTitle: "Nuestra Colección <span>Destacada</span>",
+    catDesc: "Productos y utensilios seleccionados cuidadosamente para garantizar la salud, limpieza y alegría de tu perro.",
+    filterAll: "Todos los Productos",
+    filterUtensils: "🧹 Utensilios & Aseo",
+    filterWater: "💧 Panas & Bebederos",
+    filterLeashes: "🦮 Correas & Arneses",
+    filterToys: "🎾 Juguetes",
+    filterPacks: "🎁 Packs Ahorro",
+    searchPlaceholder: "Buscar un producto...",
+    btnAddToCart: "🛒 Comprar",
+    btnQuickView: "👁️ VER DETALLES",
+    whySubtitle: "EL COMPROMISO PADOG",
+    whyTitle: "¿Por qué los dueños eligen <span>PADOG.com</span>?",
+    whyDesc: "Nos dedicamos a crear la mejor experiencia para ti y tu perro con productos de calidad superior.",
+    feat1Title: "Materiales 100% Seguros",
+    feat1Desc: "Silicona de grado médico libre de BPA y nylons de resistencia extrema.",
+    feat2Title: "Envío Directo a tu Puerta",
+    feat2Desc: "Despacho rápido con número de rastreo en tiempo real enviado a tu correo.",
+    feat3Title: "30 Días de Garantía Total",
+    feat3Desc: "Si el producto no cumple con tus expectativas o la talla no le queda, te lo cambiamos gratis.",
+    feat4Title: "Fotos 100% Reales",
+    feat4Desc: "Cada foto es del producto real que te llega, directo de nuestro proveedor — sin imágenes de stock ni promesas exageradas.",
+    reviewsSubtitle: "COMPROMISO PADOG",
+    reviewsTitle: "Por qué confiar en <span>PADOG</span>",
+    reviewsDesc: "Somos una tienda nueva — en vez de inventar reseñas, te contamos exactamente cómo trabajamos.",
+    cartTitle: "🛒 Tu Carrito de Compras",
+    cartEmptyTitle: "Tu carrito está vacío",
+    cartEmptyDesc: "¡Selecciona tus utensilios y realiza tu compra!",
+    freeShippingBar: (rem) => rem <= 0 ? "🎉 <strong>¡Felicidades! Tu pedido califica para ENVÍO GRATIS.</strong>" : `🚚 Agrega <strong>$${rem.toFixed(2)}</strong> más para obtener <strong>ENVÍO GRATIS</strong>.`,
+    checkoutBtn: "🚀 FINALIZAR COMPRA",
+    modalCheckoutTitle: "💳 Finalizar Compra - PADOG.com",
+    labelName: "Nombre Completo del Titular",
+    labelEmail: "Correo Electrónico para Factura & Rastreo",
+    labelAddress: "Dirección de Envío Completa",
+    btnPayNow: "🔒 PAGAR AHORA Y REALIZAR PEDIDO"
+  },
+  en: {
+    announcement: "☁️ <strong>WELCOME TO PADOG.com</strong> — Dog Heaven on Earth | 🚚 <strong>FREE NATIONWIDE SHIPPING</strong> on orders of $50+",
+    navHome: "Home",
+    navProducts: "Our Products",
+    navWhyUs: "Why Choose Us",
+    navGuarantee: "Guarantee & Shipping",
+    navReviews: "Why PADOG",
+    heroTag: "☁️🫧 YOUR PET'S PARADISE ON EARTH 🐾",
+    heroTitle: "Where every dog lives <span>like in heaven.</span>",
+    heroDesc: "At <strong>PADOG.com</strong> we craft the ultimate space to spoil your pet. Explore our <strong>grooming & hydration tools</strong>, <strong>3-in-1 portable water bottles</strong>, <strong>no-pull tactical harnesses</strong>, and <strong>maximum comfort accessories</strong> designed for their daily happiness.",
+    heroBadge1: "💧 3-in-1 Water Bowls & Bottles",
+    heroBadge2: "🧹 360° Silicone Paw Cleaners",
+    heroBadge3: "🦮 No-Pull Tactical Harnesses",
+    btnExplore: "🛒 BROWSE PRODUCT CATALOG",
+    btnMission: "🌟 OUR MISSION",
+    topCardTag: "LEASHES & HARNESSES",
+    topCardTitle: "PaDog Pro® No-Pull Tactical Harness",
+    topCardReviews: "",
+    btnBuyTop: "⚡ BUY NOW WITH 35% OFF",
+    catSubtitle: "EXCLUSIVE PADOG.COM CATALOG",
+    catTitle: "Our Featured <span>Collection</span>",
+    catDesc: "Hand-picked products and tools to ensure your dog's health, cleanliness, and joy.",
+    filterAll: "All Products",
+    filterUtensils: "🧹 Tools & Grooming",
+    filterWater: "💧 Bowls & Water",
+    filterLeashes: "🦮 Leashes & Harnesses",
+    filterToys: "🎾 Toys",
+    filterPacks: "🎁 Saver Bundles",
+    searchPlaceholder: "Search a product...",
+    btnAddToCart: "🛒 Buy Now",
+    btnQuickView: "👁️ QUICK VIEW",
+    whySubtitle: "THE PADOG COMMITMENT",
+    whyTitle: "Why owners choose <span>PADOG.com</span>",
+    whyDesc: "We are dedicated to building the finest experience for you and your dog with premium quality gear.",
+    feat1Title: "100% Pet-Safe Materials",
+    feat1Desc: "BPA-free medical grade silicone and ultra-durable tactical nylon.",
+    feat2Title: "Direct Doorstep Delivery",
+    feat2Desc: "Fast shipping with real-time tracking number emailed directly to you.",
+    feat3Title: "30-Day Total Guarantee",
+    feat3Desc: "If the product doesn't meet your expectations or fit properly, we exchange it free.",
+    feat4Title: "100% Real Photos",
+    feat4Desc: "Every photo is the actual product you'll receive, straight from our supplier — no stock images, no exaggerated promises.",
+    reviewsSubtitle: "THE PADOG COMMITMENT",
+    reviewsTitle: "Why trust <span>PADOG</span>",
+    reviewsDesc: "We're a new store — instead of making up reviews, here's exactly how we work.",
+    cartTitle: "🛒 Your Shopping Cart",
+    cartEmptyTitle: "Your cart is empty",
+    cartEmptyDesc: "Select your favorite dog gear and place your order!",
+    freeShippingBar: (rem) => rem <= 0 ? "🎉 <strong>Congratulations! Your order qualifies for FREE SHIPPING.</strong>" : `🚚 Add <strong>$${rem.toFixed(2)}</strong> more to get <strong>FREE SHIPPING</strong>.`,
+    checkoutBtn: "🚀 CHECKOUT NOW",
+    modalCheckoutTitle: "💳 Complete Checkout - PADOG.com",
+    labelName: "Full Name on Card",
+    labelEmail: "Email for Invoice & Order Tracking",
+    labelAddress: "Complete Shipping Address",
+    btnPayNow: "🔒 PAY NOW & PLACE ORDER"
+  }
+};
+
+const PRODUCTS = [
+  {
+    id: 1,
+    name_es: "Arnés Táctico PaDog Pro® Anti-Tirones",
+    name_en: "PaDog Pro® No-Pull Tactical Harness",
+    category: "leashes",
+    categoryName_es: "Correas & Arneses",
+    categoryName_en: "Leashes & Harnesses",
+    price: 34.99,
+    oldPrice: 55.00,
+    badge_es: "ARNÉS PRO ☁️",
+    badge_en: "PRO HARNESS ☁️",
+    imgUrl: "img/cj_real_harness.jpg",
+    cjSku: "CJPH3041658",
+    desc_es: "Arnés ergonómico de nylon con costuras reflectivas, broche metálico para cinturón de auto y manija de control rápido superior.",
+    desc_en: "Ergonomic nylon harness with reflective stitching, car seatbelt buckle clip, and quick control top handle."
+  },
+  {
+    id: 2,
+    name_es: "Botella Dispensadora Plegable PaDog HydroGo®",
+    name_en: "PaDog HydroGo® Foldable Dispenser Bottle",
+    category: "water",
+    categoryName_es: "Panas & Agua",
+    categoryName_en: "Bowls & Water",
+    price: 24.99,
+    oldPrice: 38.00,
+    badge_es: "TOP HIDRATACIÓN 💧",
+    badge_en: "TOP HYDRATION 💧",
+    imgUrl: "img/cj_real_water_bottle.jpg",
+    cjSku: "CJYD3038269",
+    desc_es: "Botella plegable que se convierte en bebedero portátil en segundos — ideal para llevar agua en cada paseo.",
+    desc_en: "Foldable bottle that becomes a portable water bowl in seconds — perfect for every walk."
+  },
+  {
+    id: 3,
+    name_es: "Limpiador Automático de Patas PaDog PawClean® Pro",
+    name_en: "PaDog PawClean® Pro Automatic Silicone Paw Cleaner",
+    category: "utensils",
+    categoryName_es: "Utensilios & Aseo",
+    categoryName_en: "Tools & Grooming",
+    price: 22.99,
+    oldPrice: 35.00,
+    badge_es: "UTENSILIO ESTRELLA 🧹",
+    badge_en: "STAR TOOL 🧹",
+    imgUrl: "img/cj_real_paw_cleaner.jpg",
+    cjSku: "CJSP3039849",
+    desc_es: "Vaso limpiapatas con cerdas de silicona de 360°. Elimina lodo y tierra de las patas en segundos tras el paseo.",
+    desc_en: "360° silicone bristle paw washer cup. Removes mud and dirt from paws in seconds after walks."
+  },
+  {
+    id: 4,
+    name_es: "Set Doble Comedero Portátil PaDog Duo",
+    name_en: "PaDog Duo Portable Double Feeding Set",
+    category: "water",
+    categoryName_es: "Panas & Agua",
+    categoryName_en: "Bowls & Water",
+    price: 27.50,
+    oldPrice: 39.99,
+    badge_es: "DÚO PORTÁTIL 🎒",
+    badge_en: "PORTABLE DUO 🎒",
+    imgUrl: "img/cj_real_dual_bowls.jpeg",
+    cjSku: "CJYD3040266",
+    desc_es: "Set plegable con comedero de agua y de comida en uno solo — un solo accesorio para cada salida.",
+    desc_en: "Foldable set with a water bowl and a food bowl in one — a single accessory for every outing."
+  },
+  {
+    id: 5,
+    name_es: "Comedero Lento Cerámico PaDog SlowFeeder",
+    name_en: "PaDog SlowFeeder Ceramic Anti-Choking Bowl",
+    category: "utensils",
+    categoryName_es: "Utensilios & Aseo",
+    categoryName_en: "Tools & Grooming",
+    price: 19.99,
+    oldPrice: 29.99,
+    badge_es: "ANTI-AHOGO 🥗",
+    badge_en: "ANTI-CHOKING 🥗",
+    imgUrl: "img/cj_real_slow_bowl.jpg",
+    cjSku: "CJYD3033674",
+    desc_es: "Plato de cerámica con relieves anti-ahogo. Obliga a comer más despacio y previene el vómito por comer rápido.",
+    desc_en: "Ceramic bowl with anti-choking ridges. Slows down eating and helps prevent gulping-related vomiting."
+  },
+  {
+    id: 6,
+    name_es: "Correa Resistente PaDog Runner",
+    name_en: "PaDog Runner Heavy-Duty Leash",
+    category: "leashes",
+    categoryName_es: "Correas & Arneses",
+    categoryName_en: "Leashes & Harnesses",
+    price: 31.99,
+    oldPrice: 45.00,
+    badge_es: "NYLON RESISTENTE 🏃",
+    badge_en: "TOUGH NYLON 🏃",
+    imgUrl: "img/cj_real_leash.jpg",
+    cjSku: "CJYD3040274",
+    desc_es: "Correa de nylon resistente con enganche firme, pensada para paseos largos sin que se deshilache o se suelte.",
+    desc_en: "Sturdy nylon leash with a secure clip, built for long walks without fraying or coming loose."
+  },
+  {
+    id: 7,
+    name_es: "Lentes Protectores PaDog SunShield®",
+    name_en: "PaDog SunShield® Protective Goggles",
+    category: "utensils",
+    categoryName_es: "Utensilios & Aseo",
+    categoryName_en: "Tools & Grooming",
+    price: 18.99,
+    oldPrice: 29.99,
+    badge_es: "PROTECCIÓN UV 🕶️",
+    badge_en: "UV PROTECTION 🕶️",
+    imgUrl: "img/cj_real_goggles.jpg",
+    cjSku: "CJPG3038979",
+    desc_es: "Lente transparente que protege del sol, el viento y la tierra en moto, auto o senderismo, sin taparle la vista.",
+    desc_en: "Clear lens that shields eyes from sun, wind, and dust on rides or hikes, without blocking their vision."
+  },
+  {
+    id: 8,
+    name_es: "Esmeril de Precisión con Luz LED PaDog SafeNail®",
+    name_en: "PaDog SafeNail® LED Precision Nail Grinder",
+    category: "utensils",
+    categoryName_es: "Utensilios & Aseo",
+    categoryName_en: "Tools & Grooming",
+    price: 16.99,
+    oldPrice: 25.00,
+    badge_es: "LIMADO SEGURO 🔦",
+    badge_en: "SAFE GRINDING 🔦",
+    imgUrl: "img/cj_real_nail_grinder.jpg",
+    cjSku: "CJNP3039444",
+    desc_es: "Esmeril eléctrico y silencioso con luz que ayuda a ver mejor la vena, para limar la uña sin el riesgo de un corte.",
+    desc_en: "Quiet electric grinder with a light that helps you see the quick, filing the nail without the risk of a cut."
+  },
+  {
+    id: 9,
+    name_es: "Cepillo Despeluzador & Masajeador PaDog Groom Brush",
+    name_en: "PaDog Groom Brush Deshedding & Massage Brush",
+    category: "utensils",
+    categoryName_es: "Utensilios & Aseo",
+    categoryName_en: "Tools & Grooming",
+    price: 14.50,
+    oldPrice: 21.00,
+    badge_es: "CEPILLO ANTI-PELO 🧹",
+    badge_en: "ANTI-SHED BRUSH 🧹",
+    imgUrl: "img/cj_real_groom_brush.jpg",
+    cjSku: "CJHR3026512",
+    desc_es: "Cepillo ergonómico con puntas suaves que sacan el pelo suelto sin lastimar la piel, con botón de limpieza rápida.",
+    desc_en: "Ergonomic brush with soft pins that lift loose fur without hurting the skin, with a quick self-clean button."
+  },
+  {
+    id: 10,
+    name_es: "Pasta Dental Enzimática PaDog CleanTeeth®",
+    name_en: "PaDog CleanTeeth® Enzymatic Pet Toothpaste",
+    category: "utensils",
+    categoryName_es: "Utensilios & Aseo",
+    categoryName_en: "Tools & Grooming",
+    price: 15.99,
+    oldPrice: 22.00,
+    badge_es: "ALIENTO FRESCO 🦷",
+    badge_en: "FRESH BREATH 🦷",
+    imgUrl: "img/cj_real_toothpaste.jpg",
+    cjSku: "CJSP3039720",
+    desc_es: "Pasta dental enzimática pensada para el gusto y la boca del perro. Remueve el sarro y combate el mal aliento.",
+    desc_en: "Enzymatic toothpaste made for a dog's mouth and taste. Removes tartar and freshens breath."
+  },
+  {
+    id: 11,
+    name_es: "Manta Plegable PaDog TravelMat",
+    name_en: "PaDog TravelMat Foldable Mat",
+    category: "utensils",
+    categoryName_es: "Utensilios & Aseo",
+    categoryName_en: "Tools & Grooming",
+    price: 12.99,
+    oldPrice: 18.00,
+    badge_es: "SENDERISMO 🎒",
+    badge_en: "HIKING 🎒",
+    imgUrl: "img/cj_real_foldable_mat.jpeg",
+    cjSku: "CJYD3037946",
+    desc_es: "Manta acolchada e impermeable de las cuatro estaciones. Se pliega en segundos para viajes y descansos al aire libre.",
+    desc_en: "Padded, waterproof four-season mat. Folds up in seconds for trips and outdoor rest stops."
+  },
+  {
+    id: 12,
+    name_es: "Set Completo Paraíso Canino Explorer Kit",
+    name_en: "Explorer Kit Complete Dog Adventure Bundle",
+    category: "packs",
+    categoryName_es: "Packs Ahorro",
+    categoryName_en: "Saver Bundles",
+    price: 64.99,
+    oldPrice: 99.99,
+    badge_es: "PACK CIELO 35% OFF ☁️",
+    badge_en: "35% OFF BUNDLE ☁️",
+    imgUrl: "img/cj_real_harness.jpg",
+    cjSku: "COMBO-1,2,3,7",
+    desc_es: "El kit completo de aventura. Incluye Arnés Táctico Pro + Botella HydroGo + Limpiapatas PawClean + Lentes SunShield.",
+    desc_en: "The ultimate dog adventure kit. Includes Pro Tactical Harness + HydroGo Bottle + PawClean Cup + SunShield Goggles."
+  }
+];
+
+// Current Language Preference (Default auto-detect)
+let currentLang = localStorage.getItem("padog_lang") || (navigator.language.startsWith("en") ? "en" : "es");
+let cart = [];
+let activeCategory = "all";
+let searchQuery = "";
+
+document.addEventListener("DOMContentLoaded", () => {
+  applyLanguage(currentLang);
+  renderProducts();
+  setupEventListeners();
+  updateCartUI();
+});
+
+function setLanguage(lang) {
+  currentLang = lang;
+  localStorage.setItem("padog_lang", lang);
+  applyLanguage(lang);
+  renderProducts();
+  updateCartUI();
+}
+
+function applyLanguage(lang) {
+  const t = TRANSLATIONS[lang];
+  if (!t) return;
+
+  // Language Switcher Buttons UI
+  const btnEs = document.getElementById("langBtnEs");
+  const btnEn = document.getElementById("langBtnEn");
+  if (btnEs && btnEn) {
+    if (lang === 'es') {
+      btnEs.classList.add("active-lang");
+      btnEn.classList.remove("active-lang");
+    } else {
+      btnEn.classList.add("active-lang");
+      btnEs.classList.remove("active-lang");
+    }
+  }
+
+  // Translate static content
+  const el = (id, text) => {
+    const target = document.getElementById(id);
+    if (target) target.innerHTML = text;
+  };
+
+  el("announcementText", t.announcement);
+  el("navHome", t.navHome);
+  el("navProducts", t.navProducts);
+  el("navWhyUs", t.navWhyUs);
+  el("navGuarantee", t.navGuarantee);
+  el("navReviews", t.navReviews);
+  el("heroTag", t.heroTag);
+  el("heroTitle", t.heroTitle);
+  el("heroDesc", t.heroDesc);
+  el("heroBadge1", t.heroBadge1);
+  el("heroBadge2", t.heroBadge2);
+  el("heroBadge3", t.heroBadge3);
+  el("btnExplore", t.btnExplore);
+  el("btnMission", t.btnMission);
+  el("topCardTag", t.topCardTag);
+  el("topCardTitle", t.topCardTitle);
+  el("topCardReviews", t.topCardReviews);
+  el("btnBuyTop", t.btnBuyTop);
+  el("catSubtitle", t.catSubtitle);
+  el("catTitle", t.catTitle);
+  el("catDesc", t.catDesc);
+
+  // Filter tabs
+  const tabAll = document.querySelector('[data-category="all"]');
+  if (tabAll) tabAll.innerText = t.filterAll;
+  const tabUtensils = document.querySelector('[data-category="utensils"]');
+  if (tabUtensils) tabUtensils.innerText = t.filterUtensils;
+  const tabWater = document.querySelector('[data-category="water"]');
+  if (tabWater) tabWater.innerText = t.filterWater;
+  const tabLeashes = document.querySelector('[data-category="leashes"]');
+  if (tabLeashes) tabLeashes.innerText = t.filterLeashes;
+  const tabToys = document.querySelector('[data-category="toys"]');
+  if (tabToys) tabToys.innerText = t.filterToys;
+  const tabPacks = document.querySelector('[data-category="packs"]');
+  if (tabPacks) tabPacks.innerText = t.filterPacks;
+
+  const searchInput = document.getElementById("searchInput");
+  if (searchInput) searchInput.placeholder = t.searchPlaceholder;
+
+  el("whySubtitle", t.whySubtitle);
+  el("whyTitle", t.whyTitle);
+  el("whyDesc", t.whyDesc);
+  el("feat1Title", t.feat1Title);
+  el("feat1Desc", t.feat1Desc);
+  el("feat2Title", t.feat2Title);
+  el("feat2Desc", t.feat2Desc);
+  el("feat3Title", t.feat3Title);
+  el("feat3Desc", t.feat3Desc);
+  el("feat4Title", t.feat4Title);
+  el("feat4Desc", t.feat4Desc);
+
+  el("reviewsSubtitle", t.reviewsSubtitle);
+  el("reviewsTitle", t.reviewsTitle);
+  el("reviewsDesc", t.reviewsDesc);
+
+  el("cartDrawerTitle", t.cartTitle);
+  el("checkoutBtn", t.checkoutBtn);
+  el("modalCheckoutTitle", t.modalCheckoutTitle);
+  el("labelName", t.labelName);
+  el("labelEmail", t.labelEmail);
+  el("labelAddress", t.labelAddress);
+  el("btnPayNow", t.btnPayNow);
+}
+
+function setupEventListeners() {
+  const tabBtns = document.querySelectorAll(".filter-tab-btn");
+  tabBtns.forEach(btn => {
+    btn.addEventListener("click", () => {
+      tabBtns.forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      activeCategory = btn.dataset.category;
+      renderProducts();
+    });
+  });
+
+  const searchInput = document.getElementById("searchInput");
+  if (searchInput) {
+    searchInput.addEventListener("input", (e) => {
+      searchQuery = e.target.value.toLowerCase().trim();
+      renderProducts();
+    });
+  }
+
+  const navToggle = document.getElementById("navToggle");
+  const mobileNav = document.getElementById("mobileNav");
+  if (navToggle && mobileNav) {
+    navToggle.addEventListener("click", () => {
+      mobileNav.classList.toggle("is-open");
+    });
+  }
+
+  const cartTrigger = document.getElementById("cartTrigger");
+  const cartDrawerClose = document.getElementById("cartDrawerClose");
+  const cartOverlay = document.getElementById("cartDrawerOverlay");
+  const cartDrawer = document.getElementById("cartDrawer");
+
+  if (cartTrigger && cartDrawer && cartOverlay) {
+    cartTrigger.addEventListener("click", openCart);
+    cartDrawerClose.addEventListener("click", closeCart);
+    cartOverlay.addEventListener("click", closeCart);
+  }
+}
+
+function openCart() {
+  document.getElementById("cartDrawer").classList.add("active");
+  document.getElementById("cartDrawerOverlay").classList.add("active");
+}
+
+function closeCart() {
+  document.getElementById("cartDrawer").classList.remove("active");
+  document.getElementById("cartDrawerOverlay").classList.remove("active");
+}
+
+function renderProducts() {
+  const grid = document.getElementById("productsGrid");
+  if (!grid) return;
+
+  const t = TRANSLATIONS[currentLang];
+
+  const filtered = PRODUCTS.filter(p => {
+    const name = p[`name_${currentLang}`] || p.name_es;
+    const desc = p[`desc_${currentLang}`] || p.desc_es;
+    const matchesCategory = activeCategory === "all" || p.category === activeCategory;
+    const matchesSearch = name.toLowerCase().includes(searchQuery) || desc.toLowerCase().includes(searchQuery);
+    return matchesCategory && matchesSearch;
+  });
+
+  if (filtered.length === 0) {
+    grid.innerHTML = `
+      <div style="grid-column: 1 / -1; text-align: center; padding: 3rem 1rem;">
+        <div style="font-size: 3rem; margin-bottom: 0.5rem;">🐾</div>
+        <h3 style="font-family: var(--font-title); font-size: 1.4rem; color: var(--text-dark);">${currentLang === 'es' ? 'No encontramos productos' : 'No products found'}</h3>
+      </div>
+    `;
+    return;
+  }
+
+  grid.innerHTML = filtered.map(p => {
+    const name = p[`name_${currentLang}`] || p.name_es;
+    const categoryName = p[`categoryName_${currentLang}`] || p.categoryName_es;
+    const badge = p[`badge_${currentLang}`] || p.badge_es;
+
+    return `
+      <div class="product-card">
+        <div class="product-thumb-wrap">
+          <span class="product-badge-tag">${badge}</span>
+          <img src="${p.imgUrl}" alt="${name}" class="product-img-real" loading="lazy">
+          <button class="quick-view-trigger" onclick="openQuickView(${p.id})">${t.btnQuickView}</button>
+        </div>
+
+        <div class="product-info">
+          <div>
+            <div class="product-category-tag">${categoryName}</div>
+            <h3 class="product-title">${name}</h3>
+          </div>
+
+          <div class="price-row">
+            <div class="price-wrap">
+              <span class="price-current">$${p.price.toFixed(2)}</span>
+              <span class="price-old">$${p.oldPrice.toFixed(2)}</span>
+            </div>
+            <button class="add-cart-btn" onclick="addToCart(${p.id})">
+              ${t.btnAddToCart}
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function addToCart(productId) {
+  const product = PRODUCTS.find(p => p.id === productId);
+  if (!product) return;
+
+  const existingItem = cart.find(item => item.id === productId);
+  if (existingItem) {
+    existingItem.qty += 1;
+  } else {
+    cart.push({ ...product, qty: 1 });
+  }
+
+  updateCartUI();
+  const name = product[`name_${currentLang}`] || product.name_es;
+  showToast(currentLang === 'es' ? `¡${name} agregado al carrito!` : `Added ${name} to cart!`);
+  openCart();
+}
+
+function removeFromCart(productId) {
+  cart = cart.filter(item => item.id !== productId);
+  updateCartUI();
+}
+
+function changeQty(productId, delta) {
+  const item = cart.find(i => i.id === productId);
+  if (!item) return;
+
+  item.qty += delta;
+  if (item.qty <= 0) {
+    removeFromCart(productId);
+  } else {
+    updateCartUI();
+  }
+}
+
+function updateCartUI() {
+  const badge = document.getElementById("cartBadge");
+  const itemsContainer = document.getElementById("cartItemsBody");
+  const subtotalEl = document.getElementById("cartSubtotal");
+  const freeShippingBar = document.getElementById("cartFreeShipping");
+
+  const totalQty = cart.reduce((sum, item) => sum + item.qty, 0);
+  const subtotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+
+  if (badge) badge.innerText = totalQty;
+  if (subtotalEl) subtotalEl.innerText = `$${subtotal.toFixed(2)}`;
+
+  if (freeShippingBar) {
+    const remaining = 50.00 - subtotal;
+    const t = TRANSLATIONS[currentLang];
+    freeShippingBar.innerHTML = t.freeShippingBar(remaining);
+  }
+
+  if (!itemsContainer) return;
+
+  const t = TRANSLATIONS[currentLang];
+
+  if (cart.length === 0) {
+    itemsContainer.innerHTML = `
+      <div style="text-align: center; padding: 3rem 1rem;">
+        <div style="font-size: 3rem; margin-bottom: 0.5rem;">🐕</div>
+        <h4 style="font-family: var(--font-title); color: var(--text-dark);">${t.cartEmptyTitle}</h4>
+        <p style="color: var(--text-muted); font-size: 0.88rem; margin-top: 0.25rem;">${t.cartEmptyDesc}</p>
+      </div>
+    `;
+    return;
+  }
+
+  itemsContainer.innerHTML = cart.map(item => {
+    const name = item[`name_${currentLang}`] || item.name_es;
+    return `
+      <div class="cart-item-row">
+        <div class="cart-item-img">
+          <img src="${item.imgUrl}" alt="${name}">
+        </div>
+        <div class="cart-item-details">
+          <div class="cart-item-title">${name}</div>
+          <div class="cart-item-price">$${(item.price * item.qty).toFixed(2)}</div>
+          <div class="cart-qty-controls">
+            <button class="cart-qty-btn" onclick="changeQty(${item.id}, -1)">-</button>
+            <span style="font-family: var(--font-title); font-size: 0.85rem; font-weight: 700; color: var(--text-dark);">${item.qty}</span>
+            <button class="cart-qty-btn" onclick="changeQty(${item.id}, 1)">+</button>
+          </div>
+        </div>
+        <button style="background:none; border:none; color:var(--text-dim); cursor:pointer; font-size:1.1rem;" onclick="removeFromCart(${item.id})">🗑️</button>
+      </div>
+    `;
+  }).join("");
+}
+
+function openQuickView(productId) {
+  const p = PRODUCTS.find(prod => prod.id === productId);
+  if (!p) return;
+
+  const modal = document.getElementById("quickViewModal");
+  const body = document.getElementById("quickViewBody");
+  if (!modal || !body) return;
+
+  const name = p[`name_${currentLang}`] || p.name_es;
+  const categoryName = p[`categoryName_${currentLang}`] || p.categoryName_es;
+  const desc = p[`desc_${currentLang}`] || p.desc_es;
+
+  body.innerHTML = `
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.75rem; align-items: center;">
+      <div style="border-radius: 14px; overflow: hidden; height: 260px; border:1px solid #cbd5e1; background:#f8fafc;">
+        <img src="${p.imgUrl}" alt="${name}" style="width:100%; height:100%; object-fit:cover;">
+      </div>
+      <div>
+        <span style="font-family: var(--font-title); font-size: 0.75rem; font-weight: 800; color: var(--sky-blue); text-transform: uppercase;">${categoryName}</span>
+        <h2 style="font-family: var(--font-title); font-size: 1.4rem; color: var(--text-dark); margin: 0.25rem 0 0.75rem;">${name}</h2>
+        <p style="font-size: 0.9rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 1.25rem;">${desc}</p>
+        <div style="font-family: var(--font-title); font-size: 1.6rem; font-weight: 900; color: var(--heavenly-gold); margin-bottom: 1.25rem;">
+          $${p.price.toFixed(2)} <del style="font-size: 0.95rem; color: var(--text-dim); margin-left: 0.4rem;">$${p.oldPrice.toFixed(2)}</del>
+        </div>
+        <button class="btn btn-primary" style="width: 100%;" onclick="addToCart(${p.id}); closeQuickView();">
+          🛒 ${currentLang === 'es' ? 'COMPRAR ESTE PRODUCTO' : 'BUY THIS PRODUCT'}
+        </button>
+      </div>
+    </div>
+  `;
+
+  modal.classList.add("active");
+}
+
+function closeQuickView() {
+  const modal = document.getElementById("quickViewModal");
+  if (modal) modal.classList.remove("active");
+}
+
+function checkoutSimulate() {
+  if (cart.length === 0) {
+    alert(currentLang === 'es' ? "Tu carrito está vacío. Agrega productos antes de comprar." : "Your cart is empty. Add products before checking out.");
+    return;
+  }
+  const modal = document.getElementById("checkoutModal");
+  const subtotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+  const shipping = subtotal >= 50.00 ? 0 : 4.99;
+  const grandTotal = subtotal + shipping;
+
+  const checkoutAmount = document.getElementById("checkoutTotalDisplay");
+  if (checkoutAmount) {
+    checkoutAmount.innerHTML = `$${grandTotal.toFixed(2)} ${shipping === 0 ? `<span style="color:#10b981; font-size:0.85rem; font-weight:800;">(${currentLang === 'es' ? '¡ENVÍO GRATIS APLICADO!' : 'FREE SHIPPING APPLIED!'})</span>` : `<span style="color:var(--text-muted); font-size:0.85rem;">(+$4.99 ${currentLang === 'es' ? 'Envío' : 'Shipping'})</span>`}`;
+  }
+  if (modal) modal.classList.add("active");
+}
+
+function closeCheckout() {
+  const modal = document.getElementById("checkoutModal");
+  if (modal) modal.classList.remove("active");
+}
+
+async function processOrder(e) {
+  e.preventDefault();
+  
+  const customerName = document.getElementById("custName").value;
+  const customerEmail = document.getElementById("custEmail").value;
+  const customerAddress = document.getElementById("custAddress").value;
+  const cardNumber = document.getElementById("custCardNumber") ? document.getElementById("custCardNumber").value : "•••• 4242";
+
+  const orderData = {
+    customer: {
+      name: customerName,
+      email: customerEmail,
+      address: customerAddress
+    },
+    items: cart.map(i => ({ id: i.id, name: i[`name_${currentLang}`] || i.name_es, price: i.price, qty: i.qty, cjSku: i.cjSku })),
+    paymentMethod: `Tarjeta (Stripe SSL **** ${cardNumber.slice(-4)})`
+  };
+
+  try {
+    const res = await fetch('/api/checkout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(orderData)
+    });
+
+    const data = await res.json();
+    if (data.ok) {
+      alert(currentLang === 'es'
+        ? `Pedido registrado (modo prueba)\n\nNúmero de Orden: ${data.order.id}\nTotal: $${data.order.total.toFixed(2)}\n\nTodavía no se procesó ningún pago real ni se envió a CJ Dropshipping — falta conectar Stripe y activar el envío real.`
+        : `Order registered (test mode)\n\nOrder Number: ${data.order.id}\nTotal: $${data.order.total.toFixed(2)}\n\nNo real payment was processed and nothing was sent to CJ Dropshipping yet — Stripe and real fulfillment still need to be connected.`
+      );
+      cart = [];
+      updateCartUI();
+      closeCheckout();
+      closeCart();
+    } else {
+      alert(data.message || (currentLang === 'es' ? "Ocurrió un error al procesar la compra." : "Something went wrong processing the order."));
+    }
+  } catch (err) {
+    alert(currentLang === 'es'
+      ? "No se pudo registrar el pedido — revisá tu conexión e intentá de nuevo."
+      : "Couldn't register the order — check your connection and try again.");
+  }
+}
+
+function showToast(message) {
+  let container = document.getElementById("toastContainer");
+  if (!container) {
+    container = document.createElement("div");
+    container.id = "toastContainer";
+    container.className = "toast-container";
+    document.body.appendChild(container);
+  }
+
+  const toast = document.createElement("div");
+  toast.className = "toast";
+  toast.innerHTML = `<span>☁️🐕</span> ${message}`;
+  container.appendChild(toast);
+
+  setTimeout(() => {
+    toast.style.opacity = "0";
+    setTimeout(() => toast.remove(), 300);
+  }, 2500);
+}
