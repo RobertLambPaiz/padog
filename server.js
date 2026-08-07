@@ -393,6 +393,58 @@ app.post('/api/admin/config', (req, res) => {
 });
 
 // Producto margins analytics (admin protected)
+app.get('/api/admin/dashboard', (req, res) => {
+  const orders = getOrders();
+
+  const totalOrders = orders.length;
+  const totalRevenue = orders.reduce((sum, o) => sum + (o.total || 0), 0);
+  const avgOrderValue = totalOrders > 0 ? totalRevenue / totalOrders : 0;
+
+  const paidOrders = orders.filter(o => o.paymentStatus.includes('PAGADO')).length;
+  const pendingOrders = orders.filter(o => o.paymentStatus.includes('PENDIENTE')).length;
+
+  const recentOrders = orders.slice(0, 10);
+
+  const ordersByDate = {};
+  orders.forEach(o => {
+    const date = o.createdAt.split('T')[0];
+    ordersByDate[date] = (ordersByDate[date] || 0) + 1;
+  });
+
+  const orderTrend = Object.entries(ordersByDate)
+    .sort(([d1], [d2]) => d1.localeCompare(d2))
+    .map(([date, count]) => ({ date, count }));
+
+  res.json({
+    ok: true,
+    summary: {
+      totalOrders,
+      totalRevenue: totalRevenue.toFixed(2),
+      avgOrderValue: avgOrderValue.toFixed(2),
+      paidOrders,
+      pendingOrders,
+      paidPercentage: totalOrders > 0 ? ((paidOrders / totalOrders) * 100).toFixed(1) : 0
+    },
+    recentOrders,
+    orderTrend,
+    topProducts: getTopProducts(orders)
+  });
+});
+
+function getTopProducts(orders) {
+  const productCount = {};
+  orders.forEach(o => {
+    o.items?.forEach(item => {
+      productCount[item.id] = (productCount[item.id] || 0) + item.qty;
+    });
+  });
+
+  return Object.entries(productCount)
+    .sort(([,a], [,b]) => b - a)
+    .slice(0, 5)
+    .map(([id, qty]) => ({ productId: id, quantity: qty }));
+}
+
 app.get('/api/admin/product-margins', (req, res) => {
   try {
     // Nota: Los productos están hardcoded en el frontend app.js

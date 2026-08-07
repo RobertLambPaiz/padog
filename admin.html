@@ -311,5 +311,89 @@
     }
   </script>
 
+  <!-- Dashboard Statistics Script -->
+  <script>
+    async function loadDashboard() {
+      try {
+        const res = await fetch('/api/admin/dashboard');
+        const data = await res.json();
+
+        if (data.ok) {
+          // Update metrics
+          document.getElementById('metricSales').innerText = '$' + data.summary.totalRevenue;
+          document.getElementById('metricOrdersCount').innerText = data.summary.totalOrders;
+
+          // Add paid/pending status
+          const paymentsDiv = document.createElement('div');
+          paymentsDiv.innerHTML = `
+            <div class="metric-card" style="grid-column: span 1;">
+              <div style="font-size:0.82rem; color:var(--text-muted); font-weight:700;">ÓRDENES PAGADAS</div>
+              <div class="metric-value" style="color:#10b981;">${data.summary.paidOrders}/${data.summary.totalOrders}</div>
+              <div style="font-size:0.75rem; color:var(--text-muted); margin-top:0.25rem;">${data.summary.paidPercentage}% completadas</div>
+            </div>
+            <div class="metric-card" style="grid-column: span 1;">
+              <div style="font-size:0.82rem; color:var(--text-muted); font-weight:700;">TICKET PROMEDIO</div>
+              <div class="metric-value">$${data.summary.avgOrderValue}</div>
+              <div style="font-size:0.75rem; color:var(--text-muted); margin-top:0.25rem;">Por pedido</div>
+            </div>
+          `;
+
+          // Add chart container
+          const chartDiv = document.createElement('div');
+          chartDiv.style.marginTop = '2rem';
+          chartDiv.innerHTML = `
+            <div class="admin-card">
+              <h3 style="font-family:var(--font-title); margin-bottom:1rem;">📈 Órdenes por Día (Últimos 30 días)</h3>
+              <table style="width:100%; font-size:0.85rem;">
+                <tr style="background:#131b2e; border-bottom:1px solid var(--border-dark);">
+                  <th style="padding:0.75rem; text-align:left;">Fecha</th>
+                  <th style="padding:0.75rem; text-align:right;">Órdenes</th>
+                </tr>
+                ${data.orderTrend.map(t => `
+                  <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
+                    <td style="padding:0.75rem;">${t.date}</td>
+                    <td style="padding:0.75rem; text-align:right; color:var(--accent-cyan); font-weight:700;">${t.count}</td>
+                  </tr>
+                `).join('')}
+              </table>
+            </div>
+
+            <div class="admin-card">
+              <h3 style="font-family:var(--font-title); margin-bottom:1rem;">🏆 Top 5 Productos Más Vendidos</h3>
+              <table style="width:100%; font-size:0.85rem;">
+                <tr style="background:#131b2e; border-bottom:1px solid var(--border-dark);">
+                  <th style="padding:0.75rem; text-align:left;">ID Producto</th>
+                  <th style="padding:0.75rem; text-align:right;">Cantidad Vendida</th>
+                </tr>
+                ${data.topProducts.map(p => `
+                  <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
+                    <td style="padding:0.75rem;">Producto #${p.productId}</td>
+                    <td style="padding:0.75rem; text-align:right; color:#10b981; font-weight:700;">${p.quantity} unidades</td>
+                  </tr>
+                `).join('')}
+              </table>
+            </div>
+          `;
+
+          // Insert after metrics grid
+          const metricsGrid = document.querySelector('.metrics-grid');
+          if (metricsGrid) {
+            metricsGrid.parentNode.insertBefore(paymentsDiv, metricsGrid.nextSibling);
+            metricsGrid.parentNode.insertBefore(chartDiv, metricsGrid.nextSibling.nextSibling);
+          }
+        }
+      } catch(e) {
+        console.error('Error loading dashboard:', e);
+      }
+    }
+
+    // Load dashboard on page load
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', loadDashboard);
+    } else {
+      loadDashboard();
+    }
+  </script>
+
 </body>
 </html>
