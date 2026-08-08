@@ -1,0 +1,71 @@
+version: '3.8'
+
+services:
+  padog-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: padog-app
+    restart: unless-stopped
+    ports:
+      - "8990:8990"
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      PORT: 8990
+      STRIPE_PUBLISHABLE_KEY: ${STRIPE_PUBLISHABLE_KEY}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY}
+      CJ_API_KEY: ${CJ_API_KEY}
+      CJ_SANDBOX_MODE: ${CJ_SANDBOX_MODE:-false}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      DOMAIN: ${DOMAIN:-padog.com}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    volumes:
+      - ./orders.json:/app/orders.json
+      - ./subscribers.json:/app/subscribers.json
+      - ./config.json:/app/config.json
+      - /var/log/padog:/var/log/padog
+    depends_on:
+      - redis
+    networks:
+      - padog-network
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:8990', (r) => {if (r.statusCode !== 200) throw new Error(r.statusCode)})"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 5s
+
+  redis:
+    image: redis:7-alpine
+    container_name: padog-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    networks:
+      - padog-network
+    command: redis-server --appendonly yes
+
+  nginx:
+    image: nginx:alpine
+    container_name: padog-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./ssl:/etc/nginx/ssl:ro
+      - ./public:/usr/share/nginx/html:ro
+    depends_on:
+      - padog-app
+    networks:
+      - padog-network
+
+volumes:
+  redis-data:
+
+networks:
+  padog-network:
+    driver: bridge

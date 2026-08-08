@@ -1,6 +1,86 @@
-node_modules/
-config.json
-orders.json
-data/content-pipeline.json
+# Environment variables
 .env
+.env.local
+.env.*.local
+
+# Dependencies
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
 .DS_Store
+
+# Build outputs
+dist/
+build/
+*.min.js
+*.min.css
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Logs
+logs/
+*.log
+/var/log/
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+db.backup
+
+# Sensitive data
+config.local.json
+secrets/
+.ssh/
+
+# Docker
+docker-compose.override.yml
+.docker/
+
+# SSL Certificates
+ssl/
+*.pem
+*.key
+*.cert
+
+# Backups
+*.backup
+*.sql.gz
+backups/
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# Node process manager
+.pm2/
+
+# IDE project files
+*.sublime-project
+*.sublime-workspace
+
+# Public uploads (if applicable)
+public/uploads/
+public/images/temp/
+
+# Test coverage
+coverage/
+.nyc_output/
+
+# Redis dump
+dump.rdb
+
+# PM2 logs
+.pm2/
+ecosystem.config.js.bak
