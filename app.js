@@ -702,6 +702,53 @@ const PRODUCTS = [
 // Current Language Preference (Default auto-detect)
 let currentLang = localStorage.getItem("padog_lang") || (navigator.language.startsWith("en") ? "en" : "es");
 let cart = [];
+
+// Cupones/Descuentos disponibles
+const COUPONS = {
+  "WELCOME10": { discount: 0.10, name_es: "Bienvenida 10%", name_en: "Welcome 10%", active: true },
+  "SUMMER20": { discount: 0.20, name_es: "Verano 20%", name_en: "Summer 20%", active: true },
+  "LOYAL15": { discount: 0.15, name_es: "Cliente Leal 15%", name_en: "Loyal 15%", active: true },
+  "FRIEND25": { discount: 0.25, name_es: "Referido 25%", name_en: "Referral 25%", active: true }
+};
+
+let appliedCoupon = null;
+
+// Wishlist (localStorage)
+let wishlist = JSON.parse(localStorage.getItem("padog_wishlist")) || [];
+function toggleWishlist(productId) {
+  const idx = wishlist.indexOf(productId);
+  if (idx === -1) {
+    wishlist.push(productId);
+  } else {
+    wishlist.splice(idx, 1);
+  }
+  localStorage.setItem("padog_wishlist", JSON.stringify(wishlist));
+}
+
+// Affiliate tracking from URL
+const urlParams = new URLSearchParams(window.location.search);
+const referralCode = urlParams.get('ref');
+if (referralCode) {
+  localStorage.setItem("padog_referral", referralCode);
+}
+const currentReferral = localStorage.getItem("padog_referral") || null;
+
+// Newsletter subscription
+function subscribeNewsletter(email) {
+  if (!isValidEmail(email)) {
+    alert(currentLang === 'es' ? 'Email inválido.' : 'Invalid email.');
+    return;
+  }
+  fetch('/api/newsletter', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, lang: currentLang })
+  }).then(r => r.json()).then(data => {
+    if (data.ok) {
+      alert(currentLang === 'es' ? '¡Suscrito! Recibirás promociones.' : 'Subscribed! Youll get promotions.');
+    }
+  }).catch(e => console.error('Newsletter error:', e));
+}
 let activeCategory = "all";
 let searchQuery = "";
 let minPrice = 0;
@@ -1137,6 +1184,23 @@ function removeFromCart(productId) {
   updateCartUI();
 }
 
+function applyCoupon(code) {
+  const coupon = COUPONS[code.toUpperCase()];
+  if (!coupon || !coupon.active) {
+    const t = TRANSLATIONS[currentLang];
+    alert(currentLang === 'es' ? 'Cupón inválido o expirado.' : 'Invalid or expired coupon.');
+    return false;
+  }
+  appliedCoupon = { code: code.toUpperCase(), ...coupon };
+  updateCartUI();
+  return true;
+}
+
+function removeCoupon() {
+  appliedCoupon = null;
+  updateCartUI();
+}
+
 function changeQty(productId, delta) {
   const item = cart.find(i => i.id === productId);
   if (!item) return;
@@ -1251,13 +1315,20 @@ function checkoutSimulate() {
   }
   const modal = document.getElementById("checkoutModal");
   const subtotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
-  const shipping = subtotal >= 50.00 ? 0 : 4.99;
-  const grandTotal = subtotal + shipping;
+  const discount = appliedCoupon ? subtotal * appliedCoupon.discount : 0;
+  const subtotalAfterDiscount = subtotal - discount;
+  const shipping = subtotalAfterDiscount >= 50.00 ? 0 : 4.99;
+  const grandTotal = subtotalAfterDiscount + shipping;
 
   const checkoutAmount = document.getElementById("checkoutTotalDisplay");
   if (checkoutAmount) {
     const t = TRANSLATIONS[currentLang];
-    checkoutAmount.innerHTML = `$${grandTotal.toFixed(2)} ${shipping === 0 ? `<span style="color:#10b981; font-size:0.85rem; font-weight:800;">(${t.freeShippingApplied})</span>` : `<span style="color:var(--text-muted); font-size:0.85rem;">(+$4.99 ${t.labelShipping})</span>`}`;
+    let html = `$${grandTotal.toFixed(2)}`;
+    if (appliedCoupon) {
+      html += ` <span style="color:#10b981; font-size:0.75rem; font-weight:800;">-$${discount.toFixed(2)}</span>`;
+    }
+    html += ` ${shipping === 0 ? `<span style="color:#10b981; font-size:0.85rem; font-weight:800;">(${t.freeShippingApplied})</span>` : `<span style="color:var(--text-muted); font-size:0.85rem;">(+$4.99 ${t.labelShipping})</span>`}`;
+    checkoutAmount.innerHTML = html;
   }
 
   // Close cart drawer and open checkout modal
@@ -1410,6 +1481,9 @@ async function processOrder(e) {
     }
 
     // Step 3: Confirm order on backend
+    const subtotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+    const discountAmount = appliedCoupon ? subtotal * appliedCoupon.discount : 0;
+
     const orderData = {
       customer: {
         name: customerName,
@@ -1417,7 +1491,10 @@ async function processOrder(e) {
         street: customerStreet,
         city: customerCity,
         state: customerState,
-        postal: customerPostal
+        postal: customerPostal,
+        coupon: appliedCoupon?.code || null,
+        referralCode: currentReferral,
+        discountAmount: discountAmount
       },
       items: cart.map(i => ({ id: i.id, name: i[`name_${currentLang}`] || i.name_es, price: i.price, qty: i.qty, cjSku: i.cjSku, cjVid: i.cjVid })),
       paymentIntentId: paymentIntentId

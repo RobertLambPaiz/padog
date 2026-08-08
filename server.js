@@ -332,6 +332,9 @@ app.post('/api/checkout', async (req, res) => {
         postal: customer.postal,
         phone: customer.phone || 'No especificado'
       },
+      coupon: customer.coupon || null,
+      referralCode: customer.referralCode || null,
+      discountAmount: customer.discountAmount || 0,
       items: items,
       subtotal: subtotal,
       shipping: shipping,
@@ -393,6 +396,33 @@ app.post('/api/admin/config', (req, res) => {
 });
 
 // Producto margins analytics (admin protected)
+app.post('/api/newsletter', (req, res) => {
+  const { email, lang } = req.body;
+  if (!email || !email.includes('@')) {
+    return res.status(400).json({ ok: false, message: 'Invalid email' });
+  }
+
+  // Log newsletter subscription
+  const subscribers = (() => {
+    try {
+      return JSON.parse(fs.readFileSync('./subscribers.json', 'utf-8'));
+    } catch {
+      return [];
+    }
+  })();
+
+  if (!subscribers.find(s => s.email === email)) {
+    subscribers.push({
+      email,
+      lang,
+      subscribedAt: new Date().toISOString()
+    });
+    fs.writeFileSync('./subscribers.json', JSON.stringify(subscribers, null, 2));
+  }
+
+  res.json({ ok: true, message: 'Newsletter subscribed' });
+});
+
 app.get('/api/admin/dashboard', (req, res) => {
   const orders = getOrders();
 
