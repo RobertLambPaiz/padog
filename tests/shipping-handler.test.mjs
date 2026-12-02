@@ -28,6 +28,7 @@ const mockProduct = {
 const goodAddress = {
   name: "Test User",
   email: "test@example.com",
+  phone: "+1 323 555 0100",
   address1: "1722 E 115th St",
   city: "Los Angeles",
   state: "CA",
@@ -102,6 +103,15 @@ test("shipping: 400 si falta un campo de dirección", async () => {
   const res = fakeRes();
   await handler(
     { method: "POST", body: { items: goodItems, address: { ...goodAddress, zip: "" } } },
+    res
+  );
+  assert.equal(res.statusCode, 400);
+});
+
+test("shipping: 400 si falta el teléfono (Printify lo exige)", async () => {
+  const res = fakeRes();
+  await handler(
+    { method: "POST", body: { items: goodItems, address: { ...goodAddress, phone: "" } } },
     res
   );
   assert.equal(res.statusCode, 400);

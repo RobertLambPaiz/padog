@@ -52,7 +52,7 @@ export default async function handler(req, res) {
   try {
     const { items, address, shipping, lang } = req.body || {};
     const language = lang === "en" ? "en" : "es";
-    if (!address || !address.email || !address.name || !address.address1) {
+    if (!address || !address.email || !address.name || !address.address1 || !address.phone) {
       return res.status(400).json({ error: "Faltan datos del cliente" });
     }
     if (!shipping || !SHIPPING_LABELS[shipping.method]) {

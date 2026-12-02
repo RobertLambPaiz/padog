@@ -35,7 +35,7 @@ function toPrintifyAddress(address) {
 
 function validateAddress(a) {
   if (!a || typeof a !== "object") return "Falta la dirección";
-  const required = ["name", "email", "address1", "city", "state", "zip", "country"];
+  const required = ["name", "email", "phone", "address1", "city", "state", "zip", "country"];
   for (const k of required) {
     if (!String(a[k] || "").trim()) return `Falta el campo ${k}`;
   }
