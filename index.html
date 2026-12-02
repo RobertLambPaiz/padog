@@ -149,15 +149,20 @@
       <p class="modal-credit" id="modalCredit"></p>
       <p class="modal-story" id="modalStory"></p>
       <p class="modal-sizes" data-i18n="modal_sizes">Tallas S a 5XL · Negro · Estampado grande en la espalda, dálmata en el pecho</p>
-      <div class="modal-actions">
-        <a class="btn btn-primary" id="modalTeeBtn" href="#" target="_blank" rel="noopener"></a>
-        <a class="btn btn-ghost" id="modalHoodieBtn" href="#" target="_blank" rel="noopener"></a>
+      <div class="modal-garment-toggle" id="modalGarmentToggle">
+        <button type="button" class="garment-pill active" data-garment="tee"></button>
+        <button type="button" class="garment-pill" data-garment="hoodie"></button>
       </div>
-      <p class="modal-note" data-i18n="modal_note">La compra se completa en nuestra tienda segura (Printify). Producción bajo pedido.</p>
+      <div id="modalSizePicker"></div>
+      <div class="modal-actions">
+        <button class="btn btn-primary" id="modalAddBtn" type="button"></button>
+      </div>
+      <p class="modal-note" data-i18n="modal_note">Pago seguro con Stripe. Producción bajo pedido con Printify.</p>
     </div>
   </div>
 </div>
 
 <script src="app.js"></script>
+<script src="cart.js"></script>
 </body>
 </html>

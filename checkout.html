@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PADOGS — Finalizar compra</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="img/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="header">
+  <a class="brand" href="index.html" aria-label="PADOGS">
+    <img class="brand-logo" src="img/logo.png" alt="Dálmata PADOGS">
+    <span class="brand-name">PADOGS</span>
+  </a>
+  <div class="header-actions">
+    <button class="lang-btn" id="langBtn" type="button" aria-label="Cambiar idioma">EN</button>
+  </div>
+</header>
+
+<main class="checkout-page">
+  <div class="checkout-head">
+    <img class="checkout-logo" src="img/logo.png" alt="">
+    <h1 data-i18n="co_title">Finalizar compra</h1>
+    <p class="checkout-tagline" data-i18n="hero_tagline">Del pasado al streetwear</p>
+  </div>
+
+  <div class="checkout-grid">
+    <!-- Formulario -->
+    <form class="checkout-form" id="checkoutForm" novalidate>
+      <h2 data-i18n="co_contact">Tus datos</h2>
+      <label><span data-i18n="co_name">Nombre completo</span>
+        <input name="name" required autocomplete="name" placeholder="Ej. Juan Pérez">
+      </label>
+      <label><span data-i18n="co_email">Correo electrónico</span>
+        <input name="email" type="email" required autocomplete="email" placeholder="tu@correo.com">
+      </label>
+      <label><span data-i18n="co_phone">Teléfono (opcional)</span>
+        <input name="phone" type="tel" autocomplete="tel" placeholder="+1 555 000 0000">
+      </label>
+
+      <h2 data-i18n="co_address">Dirección de envío</h2>
+      <label><span data-i18n="co_addr1">Calle y número</span>
+        <input name="address1" required autocomplete="address-line1">
+      </label>
+      <label><span data-i18n="co_addr2">Apto / suite (opcional)</span>
+        <input name="address2" autocomplete="address-line2">
+      </label>
+      <div class="form-row">
+        <label><span data-i18n="co_city">Ciudad</span>
+          <input name="city" required autocomplete="address-level2">
+        </label>
+        <label><span data-i18n="co_state">Estado / provincia</span>
+          <input name="state" required autocomplete="address-level1">
+        </label>
+      </div>
+      <div class="form-row">
+        <label><span data-i18n="co_zip">Código postal</span>
+          <input name="zip" required autocomplete="postal-code">
+        </label>
+        <label><span data-i18n="co_country">País</span>
+          <select name="country" required autocomplete="country">
+            <option value="US" selected>United States</option>
+            <option value="MX">México</option>
+            <option value="CA">Canada</option>
+            <option value="ES">España</option>
+            <option value="NI">Nicaragua</option>
+            <option value="CO">Colombia</option>
+            <option value="AR">Argentina</option>
+            <option value="CL">Chile</option>
+            <option value="PE">Perú</option>
+            <option value="GB">United Kingdom</option>
+            <option value="DE">Deutschland</option>
+            <option value="FR">France</option>
+            <option value="AU">Australia</option>
+          </select>
+        </label>
+      </div>
+
+      <button class="btn btn-ghost checkout-ship-btn" id="shipBtn" type="button" data-i18n="co_calc_shipping">Calcular envío</button>
+      <div class="ship-rates" id="shipRates" hidden></div>
+
+      <p class="checkout-error" id="checkoutError" role="alert" hidden></p>
+
+      <button class="btn btn-primary checkout-pay-btn" id="payBtn" type="submit" disabled data-i18n="co_pay">Pagar con Stripe</button>
+      <p class="checkout-secure" data-i18n="co_secure">🔒 Pago seguro con Stripe · Producción bajo pedido con Printify · El arte va en la espalda, la firma en el corazón.</p>
+    </form>
+
+    <!-- Resumen -->
+    <aside class="checkout-summary">
+      <h2 data-i18n="co_summary">Tu pedido</h2>
+      <div id="summaryItems"></div>
+      <div class="summary-row"><span data-i18n="co_subtotal">Subtotal</span><strong id="sumSubtotal">$0.00</strong></div>
+      <div class="summary-row"><span data-i18n="co_shipping">Envío</span><strong id="sumShipping">—</strong></div>
+      <div class="summary-row summary-total"><span>Total</span><strong id="sumTotal">$0.00</strong></div>
+      <p class="summary-note" data-i18n="co_tax_note">Los impuestos, si aplican, se calculan al pagar.</p>
+      <a class="summary-back" href="index.html#coleccion" data-i18n="co_back">← Seguir viendo la colección</a>
+    </aside>
+  </div>
+
+  <div class="checkout-empty" id="checkoutEmpty" hidden>
+    <img src="img/logo.png" alt="" class="checkout-logo">
+    <p data-i18n="co_empty">Tu carrito está vacío. El arte te espera en la espalda.</p>
+    <a class="btn btn-primary" href="index.html#coleccion" data-i18n="co_back2">Ver la colección Japón</a>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <img class="footer-logo" src="img/logo.png" alt="Dálmata PADOGS">
+      <p class="footer-name">PADOGS</p>
+      <p class="footer-tag" data-i18n="hero_tagline">Del pasado al streetwear</p>
+    </div>
+    <nav class="footer-links">
+      <a href="envios-devoluciones.html" data-i18n="foot_shipping">Envíos y devoluciones</a>
+      <a href="privacidad.html" data-i18n="foot_privacy">Privacidad</a>
+      <a href="terminos.html" data-i18n="foot_terms">Términos</a>
+    </nav>
+    <div class="footer-social">
+      <a href="https://instagram.com/padogsclub" target="_blank" rel="noopener">Instagram @padogsclub</a>
+      <a href="https://tiktok.com/@padogsclub" target="_blank" rel="noopener">TikTok @padogsclub</a>
+      <a href="mailto:padogsclub@gmail.com">padogsclub@gmail.com</a>
+    </div>
+  </div>
+  <p class="footer-copy">© 2026 PADOGS · padogsclub.com</p>
+</footer>
+
+<script src="cart.js"></script>
+<script src="checkout.js"></script>
+</body>
+</html>

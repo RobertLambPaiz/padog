@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PADOGS — Pedido confirmado</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="img/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="header">
+  <a class="brand" href="index.html" aria-label="PADOGS">
+    <img class="brand-logo" src="img/logo.png" alt="Dálmata PADOGS">
+    <span class="brand-name">PADOGS</span>
+  </a>
+  <div class="header-actions">
+    <button class="lang-btn" id="langBtn" type="button" aria-label="Cambiar idioma">EN</button>
+  </div>
+</header>
+
+<main class="result-page">
+  <img class="result-logo" src="img/logo.png" alt="Dálmata PADOGS">
+  <h1 data-i18n="ok_title">¡Pedido confirmado! 🐾</h1>
+  <p class="result-tagline" data-i18n="hero_tagline">Del pasado al streetwear</p>
+  <p class="result-text" data-i18n="ok_text">Gracias por tu pedido. Producimos cada pieza bajo pedido: en unos días tu arte va en camino. Te escribiremos a tu correo con el número de rastreo cuando salga.</p>
+
+  <div class="result-card" id="orderCard" hidden>
+    <h2 data-i18n="ok_order">Tu pedido</h2>
+    <div id="orderItems"></div>
+    <div class="summary-row summary-total"><span data-i18n="ok_total">Total pagado</span><strong id="orderTotal"></strong></div>
+    <p class="result-order-id" id="orderIdLine" hidden></p>
+  </div>
+
+  <p class="result-loading" id="orderLoading" data-i18n="ok_loading">Confirmando tu pago…</p>
+
+  <div class="result-actions">
+    <a class="btn btn-primary" href="index.html#coleccion" data-i18n="ok_back">Seguir viendo la colección</a>
+    <a class="btn btn-ghost" href="index.html#sigue" data-i18n="ok_vote">Votar la próxima civilización</a>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <img class="footer-logo" src="img/logo.png" alt="Dálmata PADOGS">
+      <p class="footer-name">PADOGS</p>
+      <p class="footer-tag" data-i18n="hero_tagline">Del pasado al streetwear</p>
+    </div>
+    <nav class="footer-links">
+      <a href="envios-devoluciones.html" data-i18n="foot_shipping">Envíos y devoluciones</a>
+      <a href="privacidad.html" data-i18n="foot_privacy">Privacidad</a>
+      <a href="terminos.html" data-i18n="foot_terms">Términos</a>
+    </nav>
+    <div class="footer-social">
+      <a href="https://instagram.com/padogsclub" target="_blank" rel="noopener">Instagram @padogsclub</a>
+      <a href="https://tiktok.com/@padogsclub" target="_blank" rel="noopener">TikTok @padogsclub</a>
+      <a href="mailto:padogsclub@gmail.com">padogsclub@gmail.com</a>
+    </div>
+  </div>
+  <p class="footer-copy">© 2026 PADOGS · padogsclub.com</p>
+</footer>
+
+<script src="cart.js"></script>
+<script>
+(function () {
+  "use strict";
+  var T = {
+    es: {
+      hero_tagline: "Del pasado al streetwear",
+      ok_title: "¡Pedido confirmado! 🐾",
+      ok_text: "Gracias por tu pedido. Producimos cada pieza bajo pedido: en unos días tu arte va en camino. Te escribiremos a tu correo con el número de rastreo cuando salga.",
+      ok_order: "Tu pedido",
+      ok_total: "Total pagado",
+      ok_loading: "Confirmando tu pago…",
+      ok_back: "Seguir viendo la colección",
+      ok_vote: "Votar la próxima civilización",
+      ok_order_id: "Pedido",
+      ok_processing: "Tu pago está confirmado. Estamos preparando la producción.",
+      tee: "Camiseta", hoodie: "Hoodie", size: "Talla",
+      foot_shipping: "Envíos y devoluciones", foot_privacy: "Privacidad", foot_terms: "Términos"
+    },
+    en: {
+      hero_tagline: "From the past to streetwear",
+      ok_title: "Order confirmed! 🐾",
+      ok_text: "Thanks for your order. We produce every piece to order: in a few days your art will be on its way. We'll email you the tracking number when it ships.",
+      ok_order: "Your order",
+      ok_total: "Total paid",
+      ok_loading: "Confirming your payment…",
+      ok_back: "Keep browsing the collection",
+      ok_vote: "Vote for the next civilization",
+      ok_order_id: "Order",
+      ok_processing: "Your payment is confirmed. We're preparing production.",
+      tee: "Tee", hoodie: "Hoodie", size: "Size",
+      foot_shipping: "Shipping & returns", foot_privacy: "Privacy", foot_terms: "Terms"
+    }
+  };
+  var lang = localStorage.getItem("padogs-lang") || "es";
+  function t(k) { return (T[lang] && T[lang][k]) || T.es[k] || k; }
+
+  function applyLang() {
+    document.documentElement.lang = lang;
+    document.querySelectorAll("[data-i18n]").forEach(function (el) {
+      var key = el.getAttribute("data-i18n");
+      if (T[lang][key]) el.textContent = T[lang][key];
+    });
+    document.getElementById("langBtn").textContent = lang === "es" ? "EN" : "ES";
+  }
+  document.getElementById("langBtn").addEventListener("click", function () {
+    lang = lang === "es" ? "en" : "es";
+    localStorage.setItem("padogs-lang", lang);
+    applyLang();
+    window.dispatchEvent(new CustomEvent("padogs:lang", { detail: lang }));
+  });
+  applyLang();
+
+  var sessionId = new URLSearchParams(window.location.search).get("session_id");
+  var loading = document.getElementById("orderLoading");
+  if (!sessionId) {
+    loading.textContent = t("ok_processing");
+    return;
+  }
+
+  fetch("/api/order-status?session_id=" + encodeURIComponent(sessionId))
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+      loading.hidden = true;
+      if (!data || data.error) return;
+      if (data.payment_status === "paid" && window.PadogsCart) window.PadogsCart.clear();
+      var card = document.getElementById("orderCard");
+      var box = document.getElementById("orderItems");
+      (data.items || []).forEach(function (i) {
+        var row = document.createElement("div");
+        row.className = "summary-item";
+        row.innerHTML =
+          "<div><p class=\"summary-item-name\">" + (lang === "en" ? i.name_en : i.name_es) + "</p>" +
+          "<p class=\"summary-item-meta\">" + t(i.garment) + " · " + t("size") + " " + i.size + " · Negro ×" + i.qty + "</p></div>" +
+          "<strong>$" + ((i.unit_price_cents * i.qty) / 100).toFixed(2) + "</strong>";
+        box.appendChild(row);
+      });
+      if (data.amount_total_cents != null) {
+        document.getElementById("orderTotal").textContent = "$" + (data.amount_total_cents / 100).toFixed(2) + " USD";
+      }
+      if (data.printify_order && data.printify_order.id) {
+        var line = document.getElementById("orderIdLine");
+        line.hidden = false;
+        line.textContent = t("ok_order_id") + " " + data.printify_order.id;
+      }
+      card.hidden = false;
+    })
+    .catch(function () {
+      loading.textContent = t("ok_processing");
+    });
+})();
+</script>
+</body>
+</html>

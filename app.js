@@ -13,7 +13,7 @@
       col_kicker: "Colección 01",
       col_title: "Japón",
       col_sub: "Grabados ukiyo-e de hace 200 años, de maestros como Hokusai, Hiroshige y Kuniyoshi, impresos en grande en tu espalda. El dálmata va pequeño, sobre el corazón.",
-      col_note: "Camiseta $27.99 · Hoodie $49.99 · Tallas S a 5XL · La compra se completa en nuestra tienda segura.",
+      col_note: "Camiseta $27.99 · Hoodie $49.99 · Tallas S a 5XL · Pago seguro con Stripe, sin salir de PADOGS.",
       next_kicker: "Tú decides",
       next_title: "Japón fue la primera. ¿Cuál sigue?",
       next_sub: "PADOGS hace una colección por civilización antigua. Vota por la siguiente: la más votada es la próxima colección.",
@@ -35,7 +35,7 @@
       foot_privacy: "Privacidad",
       foot_terms: "Términos",
       modal_sizes: "Tallas S a 5XL · Negro · Estampado grande en la espalda, dálmata en el pecho",
-      modal_note: "La compra se completa en nuestra tienda segura (Printify). Producción bajo pedido.",
+      modal_note: "Pago seguro con Stripe. Producción bajo pedido con Printify.",
       buy_tee: "Camiseta $27.99",
       buy_hoodie: "Hoodie $49.99",
       view_detail: "Ver la historia",
@@ -59,7 +59,7 @@
       col_kicker: "Collection 01",
       col_title: "Japan",
       col_sub: "200-year-old ukiyo-e prints by masters like Hokusai, Hiroshige and Kuniyoshi, printed large on your back. The Dalmatian goes small, over your heart.",
-      col_note: "Tee $27.99 · Hoodie $49.99 · Sizes S to 5XL · Checkout is completed in our secure store.",
+      col_note: "Tee $27.99 · Hoodie $49.99 · Sizes S to 5XL · Secure payment with Stripe, without leaving PADOGS.",
       next_kicker: "You decide",
       next_title: "Japan was the first. What's next?",
       next_sub: "PADOGS makes one collection per ancient civilization. Vote for the next one: the most voted becomes the next collection.",
@@ -81,7 +81,7 @@
       foot_privacy: "Privacy",
       foot_terms: "Terms",
       modal_sizes: "Sizes S to 5XL · Black · Large back print, Dalmatian on the chest",
-      modal_note: "Checkout is completed in our secure store (Printify). Made to order.",
+      modal_note: "Secure payment with Stripe. Made to order with Printify.",
       buy_tee: "Tee $27.99",
       buy_hoodie: "Hoodie $49.99",
       view_detail: "Read the story",
@@ -118,6 +118,7 @@
     renderGrid();
     if (currentProduct) fillModal(currentProduct);
     paintVote();
+    window.dispatchEvent(new CustomEvent("padogs:lang", { detail: lang }));
   }
 
   /* ===== Grilla ===== */
@@ -137,8 +138,8 @@
           '<p class="card-credit">' + artistName(p) + " · " + p.year + "</p>" +
           '<p class="card-price">' + t("price_line") + "</p>" +
           '<div class="card-actions">' +
-            '<a class="btn btn-primary" href="' + p.tee_url + '" target="_blank" rel="noopener">' + t("buy_tee") + "</a>" +
-            '<a class="btn btn-ghost" href="' + p.hoodie_url + '" target="_blank" rel="noopener">' + t("buy_hoodie") + "</a>" +
+            '<button class="btn btn-primary" type="button" data-buy="' + p.slug + '" data-garment="tee">' + t("buy_tee") + "</button>" +
+            '<button class="btn btn-ghost" type="button" data-buy="' + p.slug + '" data-garment="hoodie">' + t("buy_hoodie") + "</button>" +
             '<button class="card-detail-link" type="button" data-open="' + p.slug + '">' + t("view_detail") + "</button>" +
           "</div>" +
         "</div>";
@@ -149,6 +150,13 @@
         var slug = el.getAttribute("data-open");
         var p = products.filter(function (x) { return x.slug === slug; })[0];
         if (p) openModal(p);
+      });
+    });
+    grid.querySelectorAll("[data-buy]").forEach(function (el) {
+      el.addEventListener("click", function () {
+        var slug = el.getAttribute("data-buy");
+        var p = products.filter(function (x) { return x.slug === slug; })[0];
+        if (p) openModal(p, el.getAttribute("data-garment"));
       });
     });
   }
@@ -169,18 +177,53 @@
     return imgs;
   }
 
+  var modalGarment = "tee";
+
   function fillModal(p) {
     document.getElementById("modalHook").textContent = field(p, "hook");
     document.getElementById("modalTitle").textContent = field(p, "name");
     document.getElementById("modalCredit").textContent =
       field(p, "title") + " — " + artistName(p) + ", " + p.year;
     document.getElementById("modalStory").textContent = field(p, "story");
-    var teeBtn = document.getElementById("modalTeeBtn");
-    var hoodieBtn = document.getElementById("modalHoodieBtn");
-    teeBtn.href = p.tee_url;
-    teeBtn.textContent = t("buy_tee");
-    hoodieBtn.href = p.hoodie_url;
-    hoodieBtn.textContent = t("buy_hoodie");
+
+    // Selector de prenda (camiseta / hoodie) con precios
+    var toggle = document.getElementById("modalGarmentToggle");
+    toggle.querySelectorAll(".garment-pill").forEach(function (b) {
+      var g = b.getAttribute("data-garment");
+      b.textContent = g === "tee" ? t("buy_tee") : t("buy_hoodie");
+      b.classList.toggle("active", g === modalGarment);
+      b.onclick = function () {
+        modalGarment = g;
+        toggle.querySelectorAll(".garment-pill").forEach(function (x) {
+          x.classList.toggle("active", x.getAttribute("data-garment") === g);
+        });
+      };
+    });
+
+    // Selector de talla + botón de agregar al carrito
+    var pickerWrap = document.getElementById("modalSizePicker");
+    pickerWrap.innerHTML = "";
+    var picker = window.PadogsCart
+      ? window.PadogsCart.sizePicker("M")
+      : document.createElement("div");
+    pickerWrap.appendChild(picker);
+
+    var addBtn = document.getElementById("modalAddBtn");
+    addBtn.textContent = window.PadogsCart ? window.PadogsCart.t("add_to_cart") : "Agregar al carrito";
+    addBtn.onclick = function () {
+      if (!window.PadogsCart) return;
+      var size = picker.getAttribute("data-selected") || "M";
+      window.PadogsCart.add({
+        slug: p.slug,
+        garment: modalGarment,
+        size: size,
+        qty: 1,
+        name_es: p.name_es,
+        name_en: p.name_en,
+        img: modalGarment === "tee" ? p.tee_back : (p.hoodie_back || p.hoodie_front),
+      });
+      closeModal();
+    };
 
     var imgs = modalImages(p);
     modalImg.src = imgs[0].src;
@@ -201,8 +244,9 @@
     });
   }
 
-  function openModal(p) {
+  function openModal(p, garment) {
     currentProduct = p;
+    modalGarment = garment === "hoodie" ? "hoodie" : "tee";
     fillModal(p);
     overlay.hidden = false;
     document.body.style.overflow = "hidden";

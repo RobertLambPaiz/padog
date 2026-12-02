@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PADOGS — Pago cancelado</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="img/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="header">
+  <a class="brand" href="index.html" aria-label="PADOGS">
+    <img class="brand-logo" src="img/logo.png" alt="Dálmata PADOGS">
+    <span class="brand-name">PADOGS</span>
+  </a>
+  <div class="header-actions">
+    <button class="lang-btn" id="langBtn" type="button" aria-label="Cambiar idioma">EN</button>
+  </div>
+</header>
+
+<main class="result-page">
+  <img class="result-logo" src="img/logo.png" alt="Dálmata PADOGS">
+  <h1 data-i18n="cancel_title">Pago cancelado</h1>
+  <p class="result-tagline" data-i18n="hero_tagline">Del pasado al streetwear</p>
+  <p class="result-text" data-i18n="cancel_text">No se hizo ningún cargo. Tu carrito sigue guardado: el arte te espera cuando estés listo.</p>
+
+  <div class="result-actions">
+    <a class="btn btn-primary" href="checkout.html" data-i18n="cancel_retry">Volver a pagar</a>
+    <a class="btn btn-ghost" href="index.html#coleccion" data-i18n="cancel_back">Seguir viendo la colección</a>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <img class="footer-logo" src="img/logo.png" alt="Dálmata PADOGS">
+      <p class="footer-name">PADOGS</p>
+      <p class="footer-tag" data-i18n="hero_tagline">Del pasado al streetwear</p>
+    </div>
+    <nav class="footer-links">
+      <a href="envios-devoluciones.html" data-i18n="foot_shipping">Envíos y devoluciones</a>
+      <a href="privacidad.html" data-i18n="foot_privacy">Privacidad</a>
+      <a href="terminos.html" data-i18n="foot_terms">Términos</a>
+    </nav>
+    <div class="footer-social">
+      <a href="https://instagram.com/padogsclub" target="_blank" rel="noopener">Instagram @padogsclub</a>
+      <a href="https://tiktok.com/@padogsclub" target="_blank" rel="noopener">TikTok @padogsclub</a>
+      <a href="mailto:padogsclub@gmail.com">padogsclub@gmail.com</a>
+    </div>
+  </div>
+  <p class="footer-copy">© 2026 PADOGS · padogsclub.com</p>
+</footer>
+
+<script src="cart.js"></script>
+<script>
+(function () {
+  "use strict";
+  var T = {
+    es: {
+      hero_tagline: "Del pasado al streetwear",
+      cancel_title: "Pago cancelado",
+      cancel_text: "No se hizo ningún cargo. Tu carrito sigue guardado: el arte te espera cuando estés listo.",
+      cancel_retry: "Volver a pagar",
+      cancel_back: "Seguir viendo la colección",
+      foot_shipping: "Envíos y devoluciones", foot_privacy: "Privacidad", foot_terms: "Términos"
+    },
+    en: {
+      hero_tagline: "From the past to streetwear",
+      cancel_title: "Payment canceled",
+      cancel_text: "No charge was made. Your cart is still saved: the art will be waiting when you're ready.",
+      cancel_retry: "Try payment again",
+      cancel_back: "Keep browsing the collection",
+      foot_shipping: "Shipping & returns", foot_privacy: "Privacy", foot_terms: "Terms"
+    }
+  };
+  var lang = localStorage.getItem("padogs-lang") || "es";
+  function applyLang() {
+    document.documentElement.lang = lang;
+    document.querySelectorAll("[data-i18n]").forEach(function (el) {
+      var key = el.getAttribute("data-i18n");
+      if (T[lang][key]) el.textContent = T[lang][key];
+    });
+    document.getElementById("langBtn").textContent = lang === "es" ? "EN" : "ES";
+  }
+  document.getElementById("langBtn").addEventListener("click", function () {
+    lang = lang === "es" ? "en" : "es";
+    localStorage.setItem("padogs-lang", lang);
+    applyLang();
+    window.dispatchEvent(new CustomEvent("padogs:lang", { detail: lang }));
+  });
+  applyLang();
+})();
+</script>
+</body>
+</html>
