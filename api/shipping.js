@@ -85,10 +85,20 @@ export default async function handler(req, res) {
       .filter((m) => typeof rates[m] === "number")
       .map((m) => ({ method: m, ...labels(m), amount_cents: rates[m] }));
 
-    if (out.length === 0) {
+    // Sin duplicados: si dos métodos cuestan lo mismo, queda solo el más
+    // rápido (exprés > prioritario > estándar > económico). Orden: precio ↑.
+    const SPEED = { express: 0, priority: 1, standard: 2, economy: 3 };
+    const byAmount = new Map();
+    for (const r of out) {
+      const prev = byAmount.get(r.amount_cents);
+      if (!prev || SPEED[r.method] < SPEED[prev.method]) byAmount.set(r.amount_cents, r);
+    }
+    const deduped = [...byAmount.values()].sort((a, b) => a.amount_cents - b.amount_cents);
+
+    if (deduped.length === 0) {
       return res.status(422).json({ error: "No hay envío disponible para esa dirección" });
     }
-    return res.status(200).json({ rates: out });
+    return res.status(200).json({ rates: deduped });
   } catch (err) {
     if (err.code === "BAD_CART") return res.status(400).json({ error: err.message });
     console.error("[api/shipping]", err);
