@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   pickPadogsShop,
   resolveShopId,
+  resolveApiProductId,
   resolveVariantId,
   attachVariantIds,
   variantSize,
@@ -11,9 +12,13 @@ import {
 } from "../api/_lib/printify.js";
 
 // Producto de prueba con la forma real de la API de Printify.
+// OJO: el id de la API es hexadecimal; el numérico (35363107) es el ID de la
+// tienda Pop-Up y viaja en external.id.
+const API_PRODUCT_ID = "66f0a1b2c3d4e5f6a7b8c9d0";
 const mockProduct = {
-  id: "35363107",
+  id: API_PRODUCT_ID,
   title: "Great Wave Tee",
+  external: { id: "35363107", handle: "/product/35363107/great-wave-tee" },
   options: [
     {
       name: "Colors",
@@ -66,7 +71,8 @@ function installMockFetch(handler) {
 
 function defaultPrintifyHandler(url) {
   if (url.endsWith("/shops.json")) return { body: mockShops };
-  if (url.includes("/products/35363107.json")) return { body: mockProduct };
+  if (url.includes("/products.json?")) return { body: { data: [mockProduct] } };
+  if (url.includes(`/products/${API_PRODUCT_ID}.json`)) return { body: mockProduct };
   return null;
 }
 
@@ -149,30 +155,66 @@ test("variantSize cae al título si no hay opciones", () => {
 test("resolveVariantId prefiere la variante negra de la talla", async () => {
   installMockFetch(defaultPrintifyHandler);
   // M existe en Black (102) y White (201) → debe elegir Black
-  assert.equal(await resolveVariantId("35363107", "M"), 102);
-  assert.equal(await resolveVariantId("35363107", "S"), 101);
+  assert.equal(await resolveVariantId(API_PRODUCT_ID, "M"), 102);
+  assert.equal(await resolveVariantId(API_PRODUCT_ID, "S"), 101);
 });
 
 test("resolveVariantId ignora variantes deshabilitadas y cachea el producto", async () => {
   installMockFetch(defaultPrintifyHandler);
-  assert.equal(await resolveVariantId("35363107", "XL"), null); // XL está deshabilitada
-  await resolveVariantId("35363107", "L");
-  const productCalls = fetchCalls.filter((c) => c.url.includes("/products/35363107.json"));
+  assert.equal(await resolveVariantId(API_PRODUCT_ID, "XL"), null); // XL está deshabilitada
+  await resolveVariantId(API_PRODUCT_ID, "L");
+  const productCalls = fetchCalls.filter((c) => c.url.includes(`/products/${API_PRODUCT_ID}.json`));
   assert.equal(productCalls.length, 1); // cacheado
 });
 
-test("attachVariantIds rellena los IDs y lanza VARIANT_NOT_FOUND si no puede", async () => {
+test("resolveApiProductId traduce el ID numérico Pop-Up vía external.id", async () => {
+  installMockFetch(defaultPrintifyHandler);
+  const item = { printifyProductId: "35363107", slug: "great-wave", garment: "tee" };
+  assert.equal(await resolveApiProductId(item), API_PRODUCT_ID);
+  // cacheado: la lista se pide una sola vez
+  await resolveApiProductId(item);
+  assert.equal(fetchCalls.filter((c) => c.url.includes("/products.json?")).length, 1);
+});
+
+test("resolveApiProductId empareja por título slugificado si no hay external", async () => {
+  const noExternal = { ...mockProduct, external: null };
+  installMockFetch((url) => {
+    if (url.endsWith("/shops.json")) return { body: mockShops };
+    if (url.includes("/products.json?")) return { body: { data: [noExternal] } };
+    return null;
+  });
+  const item = { printifyProductId: "35363107", slug: "great-wave", garment: "tee" };
+  assert.equal(await resolveApiProductId(item), API_PRODUCT_ID);
+});
+
+test("resolveApiProductId lanza PRODUCT_NOT_FOUND si no hay match", async () => {
+  installMockFetch((url) => {
+    if (url.endsWith("/shops.json")) return { body: mockShops };
+    if (url.includes("/products.json?")) return { body: { data: [] } };
+    return null;
+  });
+  await assert.rejects(
+    () => resolveApiProductId({ printifyProductId: "35363107", slug: "great-wave", garment: "tee" }),
+    (e) => e.code === "PRODUCT_NOT_FOUND"
+  );
+});
+
+test("attachVariantIds traduce el producto, rellena variantes y lanza VARIANT_NOT_FOUND", async () => {
   installMockFetch(defaultPrintifyHandler);
   const items = [
-    { printifyProductId: "35363107", size: "M", printifyVariantId: null },
-    { printifyProductId: "35363107", size: "L", printifyVariantId: 555 }, // ya tiene: no tocar
+    { printifyProductId: "35363107", slug: "great-wave", garment: "tee", size: "M", printifyVariantId: null },
+    { printifyProductId: "35363107", slug: "great-wave", garment: "tee", size: "L", printifyVariantId: 555 }, // ya tiene variante: no tocarla
   ];
   await attachVariantIds(items);
+  assert.equal(items[0].printifyProductId, API_PRODUCT_ID);
   assert.equal(items[0].printifyVariantId, 102);
   assert.equal(items[1].printifyVariantId, 555);
 
   await assert.rejects(
-    () => attachVariantIds([{ printifyProductId: "35363107", size: "5XL", printifyVariantId: null }]),
+    () =>
+      attachVariantIds([
+        { printifyProductId: "35363107", slug: "great-wave", garment: "tee", size: "5XL", printifyVariantId: null },
+      ]),
     (e) => e.code === "VARIANT_NOT_FOUND"
   );
 });

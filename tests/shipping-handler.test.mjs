@@ -3,9 +3,11 @@ import assert from "node:assert/strict";
 import handler from "../api/shipping.js";
 import { _resetCachesForTests } from "../api/_lib/printify.js";
 
+const API_PRODUCT_ID = "66f0a1b2c3d4e5f6a7b8c9d0";
 const mockProduct = {
-  id: "35363107",
+  id: API_PRODUCT_ID,
   title: "Great Wave Tee",
+  external: { id: "35363107", handle: "/product/35363107/great-wave-tee" },
   options: [
     { name: "Colors", type: "color", values: [{ id: 751, title: "Black" }] },
     {
@@ -61,7 +63,10 @@ function installPrintifyMock() {
     if (u.endsWith("/shops.json")) {
       body = [{ id: 9999, title: "PADOGS", sales_channel: "padogs.printify.me" }];
       status = 200;
-    } else if (u.includes("/products/35363107.json")) {
+    } else if (u.includes("/products.json?")) {
+      body = { data: [mockProduct] };
+      status = 200;
+    } else if (u.includes(`/products/${API_PRODUCT_ID}.json`)) {
       body = mockProduct;
       status = 200;
     } else if (u.includes("/orders/shipping.json")) {
@@ -144,8 +149,8 @@ test("shipping: tarifas reales con token (shop + variante resueltos vía API)", 
       ["express", 1299],
     ]
   );
-  // El payload a Printify llevó el variant_id resuelto (Black / M = 102)
+  // El payload a Printify llevó el ID de API y el variant_id resuelto (Black / M = 102)
   assert.equal(shippingPayload.line_items[0].variant_id, 102);
-  assert.equal(shippingPayload.line_items[0].product_id, "35363107");
+  assert.equal(shippingPayload.line_items[0].product_id, API_PRODUCT_ID);
   assert.equal(shippingPayload.address_to.country, "US");
 });

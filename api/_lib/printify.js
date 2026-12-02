@@ -114,11 +114,11 @@ export async function resolveShopId() {
 // Resolución de variant IDs por producto/talla (con caché por producto)
 // ---------------------------------------------------------------------------
 
-const productCache = new Map(); // productId -> Promise<product>
+const productCache = new Map(); // apiProductId -> Promise<product>
 
-/** Trae un producto de Printify (cacheado por ID en memoria del módulo). */
-export async function getProduct(productId) {
-  const key = String(productId);
+/** Trae un producto de Printify por su ID de API (cacheado en memoria). */
+export async function getProduct(apiProductId) {
+  const key = String(apiProductId);
   if (!productCache.has(key)) {
     const p = (async () => {
       const shopId = await resolveShopId();
@@ -130,6 +130,75 @@ export async function getProduct(productId) {
     productCache.set(key, p);
   }
   return productCache.get(key);
+}
+
+// ---------------------------------------------------------------------------
+// Resolución del ID de API del producto
+// ---------------------------------------------------------------------------
+// El catálogo guarda el ID numérico de la tienda Pop-Up (el de la URL
+// padogs.printify.me/product/35363107), pero la API de Printify usa IDs
+// hexadecimales y rechaza el numérico ("Invalid product ID format").
+// Aquí se traduce el ID del catálogo al ID real de la API listando los
+// productos de la tienda (cacheado) y emparejando de forma defensiva:
+//   1) id del producto == ID del catálogo
+//   2) external.id == ID del catálogo
+//   3) external.handle contiene el ID del catálogo
+//   4) título slugificado == "{slug}-{garment}" (ej. "great-wave-tee")
+
+let productListPromise = null;
+const apiIdCache = new Map(); // catalogId -> apiId
+
+/** Lista todos los productos de la tienda (cacheado en memoria). */
+export async function listAllProductsCached() {
+  if (!productListPromise) {
+    productListPromise = listAllProducts().catch((err) => {
+      productListPromise = null; // no cachear fallos
+      throw err;
+    });
+  }
+  return productListPromise;
+}
+
+function slugifyTitle(s) {
+  return String(s || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+/**
+ * Traduce el ID del catálogo (numérico Pop-Up) al ID real de la API.
+ * item: { printifyProductId, slug, garment } (del carrito resuelto).
+ */
+export async function resolveApiProductId(item) {
+  const catalogId = String(item.printifyProductId);
+  if (apiIdCache.has(catalogId)) return apiIdCache.get(catalogId);
+  const products = await listAllProductsCached();
+  let found = products.find((p) => String(p.id) === catalogId);
+  if (!found) {
+    found = products.find((p) => p.external && String(p.external.id) === catalogId);
+  }
+  if (!found) {
+    found = products.find(
+      (p) => p.external && String(p.external.handle || "").includes(catalogId)
+    );
+  }
+  if (!found && item.slug && item.garment) {
+    const want = `${item.slug}-${item.garment}`;
+    found = products.find((p) => slugifyTitle(p.title) === want);
+  }
+  if (!found) {
+    const err = new Error(
+      `No se encontró el producto ${catalogId} (${item.slug}/${item.garment}) en la tienda Printify`
+    );
+    err.code = "PRODUCT_NOT_FOUND";
+    throw err;
+  }
+  const apiId = String(found.id);
+  apiIdCache.set(catalogId, apiId);
+  return apiId;
 }
 
 /** Título de la opción (color/talla) de una variante, vía product.options. */
@@ -164,12 +233,12 @@ export function variantColor(variant, product) {
 }
 
 /**
- * Resuelve el variant_id de Printify para un producto + talla.
+ * Resuelve el variant_id de Printify para un producto (ID de API) + talla.
  * Los productos PADOGS son solo negros; si varias variantes comparten talla,
  * se prefiere la negra. Devuelve null si no hay variante habilitada.
  */
-export async function resolveVariantId(productId, size) {
-  const product = await getProduct(productId);
+export async function resolveVariantId(apiProductId, size) {
+  const product = await getProduct(apiProductId);
   const want = String(size || "").toUpperCase();
   const candidates = ((product && product.variants) || []).filter(
     (v) => v.is_enabled !== false && variantSize(v, product) === want
@@ -180,13 +249,15 @@ export async function resolveVariantId(productId, size) {
 }
 
 /**
- * Rellena printifyVariantId en los items del carrito resuelto donde falte
- * (el catálogo estático puede traerlos si se corrió el script de sync;
- * si no, se resuelven aquí vía API). Lanza VARIANT_NOT_FOUND si alguna
- * talla no se puede resolver.
+ * Prepara los items del carrito resuelto para la API de Printify:
+ *  1) traduce printifyProductId (numérico Pop-Up) al ID real de la API;
+ *  2) rellena printifyVariantId donde falte (el catálogo estático puede
+ *     traerlos si se corrió el script de sync; si no, se resuelven aquí).
+ * Lanza PRODUCT_NOT_FOUND / VARIANT_NOT_FOUND si algo no se puede resolver.
  */
 export async function attachVariantIds(items) {
   for (const item of items) {
+    item.printifyProductId = await resolveApiProductId(item);
     if (item.printifyVariantId != null) continue;
     const id = await resolveVariantId(item.printifyProductId, item.size);
     if (id == null) {
@@ -205,6 +276,8 @@ export async function attachVariantIds(items) {
 export function _resetCachesForTests() {
   shopIdPromise = null;
   productCache.clear();
+  productListPromise = null;
+  apiIdCache.clear();
 }
 
 // ---------------------------------------------------------------------------
