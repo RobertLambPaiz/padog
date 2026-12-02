@@ -96,7 +96,12 @@ export default async function handler(req, res) {
     // Printify para depurar la activación. Quitar tras verificar en vivo.
     return res.status(502).json({
       error: "No se pudo calcular el envío. Inténtalo de nuevo.",
-      detail: { code: err.code || null, status: err.status || null, message: String(err.message || "").slice(0, 400) },
+      detail: {
+        code: err.code || null,
+        status: err.status || null,
+        message: String(err.message || "").slice(0, 400),
+        data: err.data || null,
+      },
     });
   }
 }
