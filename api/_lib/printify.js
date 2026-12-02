@@ -372,17 +372,17 @@ export async function findOrderByExternalId(externalId) {
   return null;
 }
 
-/** Lista productos de la tienda (para el script de sincronización opcional). */
+/** Lista productos de la tienda (para resolver IDs; la API limita a 50/página). */
 export async function listAllProducts() {
   const shopId = await resolveShopId();
   const all = [];
   let page = 1;
-  // Printify pagina con ?page=&limit= (máx 100)
+  // Printify pagina con ?page=&limit= (máx 50 en productos)
   for (;;) {
-    const data = await printifyFetch(`/shops/${shopId}/products.json?page=${page}&limit=100`);
+    const data = await printifyFetch(`/shops/${shopId}/products.json?page=${page}&limit=50`);
     const list = (data && data.data) || [];
     all.push(...list);
-    if (list.length < 100) break;
+    if (list.length < 50) break;
     page++;
   }
   return all;
