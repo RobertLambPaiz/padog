@@ -143,4 +143,4 @@ Además del logo/colores que ya manda el código en cada sesión:
 - **Si una orden pagada no aparece en Printify:** revisar en Vercel → Functions → Logs el webhook de esa hora; Stripe reintenta solo. Último recurso: crear la orden a mano en Printify con los datos del pago en Stripe.
 - **Precios:** viven en `api/_lib/catalog.js` (servidor) y en `products.json`/`cart.js` (pantalla). Si cambian, cambiar en los tres y redesplegar.
 - **Nuevos diseños/colecciones:** agregar el diseño a `products.json` + `catalog.js` con su ID de Printify y desplegar (los variant IDs se resuelven solos).
-- **Pruebas del código:** `cd ~/workspace/padog-web/v1 && npm test` (32 pruebas: catálogo, resolvers de Printify con API simulada —shop ID, ID de API del producto y variant IDs—, handler de envío y webhook con firma real de Stripe). Deben estar todas en verde antes de subir cambios.
+- **Pruebas del código:** `cd ~/workspace/padog-web/v1 && npm test` (33 pruebas: catálogo, resolvers de Printify con API simulada —shop ID, ID de API del producto y variant IDs—, handler de envío y webhook con firma real de Stripe). Deben estar todas en verde antes de subir cambios.
