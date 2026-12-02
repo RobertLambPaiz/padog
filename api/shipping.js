@@ -92,17 +92,7 @@ export default async function handler(req, res) {
   } catch (err) {
     if (err.code === "BAD_CART") return res.status(400).json({ error: err.message });
     console.error("[api/shipping]", err);
-    // TEMPORAL (diagnóstico 2026-12-02): expone el detalle del error de
-    // Printify para depurar la activación. Quitar tras verificar en vivo.
-    return res.status(502).json({
-      error: "No se pudo calcular el envío. Inténtalo de nuevo.",
-      detail: {
-        code: err.code || null,
-        status: err.status || null,
-        message: String(err.message || "").slice(0, 400),
-        data: err.data || null,
-      },
-    });
+    return res.status(502).json({ error: "No se pudo calcular el envío. Inténtalo de nuevo." });
   }
 }
 
