@@ -136,15 +136,9 @@ export default async function handler(req, res) {
       line_items: lineItems,
       success_url: `${SITE_URL}/success.html?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${SITE_URL}/cancel.html`,
-      // Identidad PADOGS en la página de pago de Stripe:
-      branding: {
-        background_color: "#050505",
-        button_color: "#e03c31",
-        font_family: "noto_sans",
-        border_style: "rounded",
-        logo: { type: "url", url: `${SITE_URL}/img/logo.png` },
-        icon: { type: "url", url: `${SITE_URL}/img/logo.png` },
-      },
+      // Identidad PADOGS en la página de pago de Stripe: se configura en el
+      // Dashboard de Stripe (Settings → Branding). La API 2025-02-24.acacia
+      // no acepta branding por sesión (parameter_unknown) — no enviarlo.
       custom_text: {
         submit: {
           message:
