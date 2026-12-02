@@ -118,14 +118,19 @@
   });
   applyLang();
 
-  var sessionId = new URLSearchParams(window.location.search).get("session_id");
+  var params = new URLSearchParams(window.location.search);
+  var sessionId = params.get("session_id");
+  var paymentIntentId = params.get("payment_intent");
   var loading = document.getElementById("orderLoading");
-  if (!sessionId) {
+  if (!sessionId && !paymentIntentId) {
     loading.textContent = t("ok_processing");
     return;
   }
 
-  fetch("/api/order-status?session_id=" + encodeURIComponent(sessionId))
+  var statusQuery = paymentIntentId
+    ? "payment_intent=" + encodeURIComponent(paymentIntentId)
+    : "session_id=" + encodeURIComponent(sessionId);
+  fetch("/api/order-status?" + statusQuery)
     .then(function (r) { return r.json(); })
     .then(function (data) {
       loading.hidden = true;

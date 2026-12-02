@@ -189,3 +189,63 @@ test("webhook: orden duplicada (mismo external_id) → 200 sin crear otra", asyn
   assert.equal(res.body.printify_order, "order_existing");
   assert.equal(calls.filter((c) => c.method === "POST" && c.url.endsWith("/orders.json")).length, 0);
 });
+
+test("webhook: payment_intent.succeeded con metadata PADOGS crea la orden", async () => {
+  installPrintifyMock();
+  const payload = JSON.stringify({
+    id: "evt_test_pi",
+    type: "payment_intent.succeeded",
+    data: {
+      object: {
+        id: "pi_test_456",
+        amount: 3288,
+        amount_received: 3288,
+        receipt_email: "test@example.com",
+        metadata: {
+          cart: "great-wave|tee|M|x1",
+          shipping_method: "economy",
+          shipping_cents: "489",
+          address: JSON.stringify({
+            name: "Test User",
+            email: "test@example.com",
+            phone: "(323) 532-1367",
+            address1: "1722 E 115th St",
+            address2: "",
+            city: "Los Angeles",
+            state: "CA",
+            zip: "90059",
+            country: "US",
+          }),
+          lang: "es",
+        },
+      },
+    },
+  });
+  const res = fakeRes();
+  await handler(fakeReq(payload, sign(payload)), res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.printify_order, "order_abc123");
+  assert.equal(res.body.sent_to_production, false);
+});
+
+test("webhook: payment_intent.succeeded SIN metadata PADOGS se ignora (no duplica)", async () => {
+  installPrintifyMock();
+  const payload = JSON.stringify({
+    id: "evt_test_pi2",
+    type: "payment_intent.succeeded",
+    data: {
+      object: {
+        id: "pi_test_789",
+        amount: 3288,
+        amount_received: 3288,
+        receipt_email: "test@example.com",
+        metadata: { cart: "great-wave|tee|M|x1", shipping_method: "economy" },
+      },
+    },
+  });
+  const res = fakeRes();
+  await handler(fakeReq(payload, sign(payload)), res);
+  assert.equal(res.statusCode, 200);
+  assert.ok(res.body.ignored);
+  assert.equal(calls.filter((c) => c.method === "POST" && c.url.endsWith("/orders.json")).length, 0);
+});

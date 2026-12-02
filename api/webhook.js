@@ -1,8 +1,9 @@
 /**
  * POST /api/webhook — Webhook de Stripe.
  *
- * En `checkout.session.completed` (pago confirmado) crea la orden en
- * Printify vía API y la envía a producción.
+ * En `checkout.session.completed` (página hospedada) y en
+ * `payment_intent.succeeded` (tarjeta embebida en nuestra página)
+ * crea la orden en Printify vía API y la envía a producción.
  *
  * Idempotencia: el external_id de Printify = ID de la sesión de Stripe.
  * Si Stripe reintenta el evento, no se duplica la orden: primero buscamos
@@ -121,18 +122,37 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: "Firma inválida" });
   }
 
-  if (event.type !== "checkout.session.completed") {
+  // Dos caminos de pago, una sola creación de orden:
+  // - checkout.session.completed (página hospedada de Stripe, /api/checkout)
+  // - payment_intent.succeeded (tarjeta embebida en nuestra página,
+  //   /api/payment-intent). Solo tratamos los PaymentIntent que llevan
+  //   NUESTRA metadata completa (address): los PI creados por una Checkout
+  //   Session no la traen, así nunca se duplica la orden.
+  let meta, externalId, totalCents, fallbackEmail;
+  if (event.type === "checkout.session.completed") {
+    const session = event.data.object;
+    if (session.payment_status !== "paid") {
+      // Pago asíncrono (ej. métodos diferidos): esperar a async_payment_succeeded.
+      return res.status(200).json({ received: true, pending: session.payment_status });
+    }
+    meta = session.metadata || {};
+    externalId = session.id;
+    totalCents = session.amount_total || 0;
+    fallbackEmail = session.customer_email;
+  } else if (event.type === "payment_intent.succeeded") {
+    const pi = event.data.object;
+    meta = pi.metadata || {};
+    if (!meta.address || !meta.cart) {
+      return res.status(200).json({ received: true, ignored: "payment_intent sin metadata PADOGS" });
+    }
+    externalId = pi.id;
+    totalCents = pi.amount_received || pi.amount || 0;
+    fallbackEmail = pi.receipt_email;
+  } else {
     return res.status(200).json({ received: true, ignored: event.type });
   }
 
-  const session = event.data.object;
-  if (session.payment_status !== "paid") {
-    // Pago asíncrono (ej. métodos diferidos): esperar a async_payment_succeeded.
-    return res.status(200).json({ received: true, pending: session.payment_status });
-  }
-
   try {
-    const meta = session.metadata || {};
     const items = resolveCart(parseCartSummary(meta.cart));
     const address = JSON.parse(meta.address || "{}");
     // Variant IDs resueltos vía API (cacheados). Si falla, el catch devuelve
@@ -140,18 +160,18 @@ export default async function handler(req, res) {
     await attachVariantIds(items);
 
     // Idempotencia: si la orden ya existe, no crear otra.
-    const existing = await findOrderByExternalId(session.id);
+    const existing = await findOrderByExternalId(externalId);
     if (existing) {
       return res.status(200).json({ received: true, printify_order: existing.id, duplicate: true });
     }
 
     const shippingMethod = SHIPPING_METHODS[meta.shipping_method] || 1;
     const order = await createOrder({
-      externalId: session.id,
+      externalId,
       lineItems: items,
       shippingMethod,
       addressTo: toPrintifyAddress(address),
-      label: `PADOGS web ${session.id.slice(-8)}`,
+      label: `PADOGS web ${externalId.slice(-8)}`,
     });
 
     // Producción: SOLO si PRINTIFY_AUTO_PRODUCE === "true" se manda la orden
@@ -173,11 +193,11 @@ export default async function handler(req, res) {
     }
 
     await sendConfirmationEmail({
-      to: address.email || session.customer_email,
+      to: address.email || fallbackEmail,
       lang: meta.lang || "es",
       orderId: order.id,
       items,
-      totalCents: session.amount_total || 0,
+      totalCents,
     });
 
     return res.status(200).json({

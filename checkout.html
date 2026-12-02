@@ -85,10 +85,16 @@
       <button class="btn btn-ghost checkout-ship-btn" id="shipBtn" type="button" data-i18n="co_calc_shipping">Calcular envío</button>
       <div class="ship-rates" id="shipRates" hidden></div>
 
-      <p class="checkout-error" id="checkoutError" role="alert" hidden></p>
+      <button class="btn btn-primary checkout-pay-btn" id="continueBtn" type="button" disabled data-i18n="co_continue">Continuar al pago</button>
 
-      <button class="btn btn-primary checkout-pay-btn" id="payBtn" type="submit" disabled data-i18n="co_pay">Pagar ahora</button>
-      <p class="checkout-secure" data-i18n="co_secure">🔒 Pago seguro con Stripe · Producción bajo pedido con Printify · El arte va en la espalda, la firma en el corazón.</p>
+      <div id="paymentSection" hidden>
+        <h2 data-i18n="co_card">Tu tarjeta</h2>
+        <div id="paymentElement"></div>
+        <button class="btn btn-primary checkout-pay-btn" id="payBtn" type="submit" disabled data-i18n="co_pay">Pagar ahora</button>
+        <p class="checkout-secure" data-i18n="co_secure">🔒 Pago seguro con tarjeta · Producción bajo pedido · El arte va en la espalda, la firma en el corazón.</p>
+      </div>
+
+      <p class="checkout-error" id="checkoutError" role="alert" hidden></p>
     </form>
 
     <!-- Resumen -->
@@ -131,6 +137,7 @@
   <p class="footer-copy">© 2026 PADOGS · padogsclub.com</p>
 </footer>
 
+<script src="https://js.stripe.com/v3"></script>
 <script src="cart.js"></script>
 <script src="checkout.js"></script>
 </body>

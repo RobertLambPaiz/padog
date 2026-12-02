@@ -376,6 +376,9 @@ a { color: inherit; text-decoration: none; }
 .ship-rate span { flex: 1; margin: 0 !important; }
 .checkout-pay-btn { width: 100%; margin-top: 18px; }
 .checkout-pay-btn:disabled { opacity: .45; cursor: not-allowed; }
+#paymentSection[hidden] { display: none !important; }
+#paymentSection { margin-top: 22px; }
+#paymentElement { margin-top: 10px; }
 .checkout-secure { color: var(--muted); font-size: .85rem; text-align: center; margin-top: 12px; line-height: 1.6; }
 .checkout-error {
   background: #1a0f0e; border: 1px solid var(--accent); border-radius: 10px;
