@@ -1,6 +1,6 @@
 # PADOGS — Fase 2: checkout propio en padogsclub.com
 
-**Fecha:** 2026-12-01 · **Estado:** código construido y probado localmente. **Nada desplegado a producción todavía** — falta que Roberto ponga las claves (abajo) y dé el OK de salida.
+**Fecha:** 2026-12-01 (actualizado 2026-12-02) · **Estado:** claves puestas en Vercel (Printify + Stripe). El shop ID de Printify y los variant IDs **se resuelven solos en tiempo de ejecución** vía la API — ya no hace falta `PRINTIFY_SHOP_ID` ni correr el script de sincronización. Falta la primera compra de prueba real (con `PRINTIFY_AUTO_PRODUCE` sin poner, la orden queda en Printify **sin** enviarse a producción) y el OK de salida de Roberto.
 **Decisión de Roberto (2026-12-01):** checkout con API y todo, la mejor experiencia para el cliente; los pagos van a la cuenta de Stripe de **Firepitwall LLC** ("que todo vaya a la LLC para protegerme"); **todo con el estilo PADOGS**.
 
 ---
@@ -39,9 +39,9 @@ Cliente en padogsclub.com (sitio estático en Vercel)
 | Sesión de pago | `v1/api/checkout.js` | Crea la Stripe Checkout Session. **Recalcula precios y envío en el servidor** (nunca confía en el navegador). |
 | Webhook | `v1/api/webhook.js` | Verifica firma de Stripe; en `checkout.session.completed` crea la orden en Printify y la manda a producción. |
 | Estado | `v1/api/order-status.js` | Para success.html: estado del pago + orden de Printify. |
-| Catálogo servidor | `v1/api/_lib/catalog.js` | Precios ($27.99/$49.99) + IDs de producto de Printify + variant IDs (se llenan con el script de sincronización). |
-| Cliente Printify | `v1/api/_lib/printify.js` | Envío, crear orden, enviar a producción, buscar orden. |
-| Sincronización | `v1/scripts/sync-printify-catalog.mjs` | Trae los variant IDs reales de Printify y los escribe en `catalog.js`. |
+| Catálogo servidor | `v1/api/_lib/catalog.js` | Precios ($27.99/$49.99) + IDs de producto de Printify. Los variant IDs se resuelven en tiempo de ejecución (ver siguiente fila). |
+| Cliente Printify | `v1/api/_lib/printify.js` | Envío, crear orden, enviar a producción, buscar orden. **Resuelve solo** el shop ID (`GET /v1/shops.json`, elige la tienda PADOGS) y los variant IDs por talla (`GET .../products/{id}.json`, prefiere la variante negra), con caché en memoria. `PRINTIFY_SHOP_ID` queda solo como override opcional. |
+| Sincronización *(opcional)* | `v1/scripts/sync-printify-catalog.mjs` | Ya **no es necesaria**: los variant IDs se resuelven solos. Queda como respaldo para fijarlos estáticamente en `catalog.js` si algún día se quiere. |
 | Correo | `v1/emails/order-confirmation.html` | Plantilla con marca PADOGS (el webhook la genera y envía vía Resend si hay clave). |
 
 **Por qué Stripe Checkout (página hospedada) y no Payment Element:** es la mejor relación experiencia/seguridad para esta fase — Stripe maneja tarjeta, Apple Pay/Google Pay, validación y fraude; nosotros no tocamos datos de tarjeta (cero carga PCI). La página de pago lleva el logo, colores y tipografía PADOGS (ver §5). El cliente sale un momento a `checkout.stripe.com`, pero con la identidad de la marca puesta. Payment Element (pago sin salir de la página) queda como mejora futura si el volumen lo justifica.
@@ -59,8 +59,8 @@ En Vercel → proyecto **padogs** → Settings → Environment Variables (Produc
 | Variable | Qué es | De dónde sale |
 |---|---|---|
 | `PRINTIFY_API_TOKEN` | Token de la API de Printify | Printify → tu cuenta → Settings → API → generar token |
-| `PRINTIFY_SHOP_ID` | ID de la tienda PADOGS | `node scripts/sync-printify-catalog.mjs --list-shops` (solo con el token) |
-| `PRINTIFY_AUTO_PRODUCE` | `true` manda la orden a producción sola; `false` la deja en borrador (pruebas) | — |
+| `PRINTIFY_SHOP_ID` *(opcional)* | Override del ID de la tienda. **No hace falta**: sin ella, el servidor lo resuelve solo vía `GET /v1/shops.json` (elige la tienda PADOGS) | — |
+| `PRINTIFY_AUTO_PRODUCE` | Solo el valor exacto `true` manda la orden a producción automáticamente. **Sin poner (o cualquier otro valor) la orden se crea en Printify en estado on-hold y NO se imprime** — así debe estar para la primera prueba real | — |
 | `STRIPE_SECRET_KEY` | Clave secreta de Stripe de Firepitwall LLC (`sk_live_…` o `sk_test_…` en pruebas) | Stripe Dashboard → Developers → API keys |
 | `STRIPE_PUBLISHABLE_KEY` | Clave pública (`pk_…`) — hoy no la usa el front, queda para el futuro | Stripe Dashboard → Developers → API keys |
 | `STRIPE_WEBHOOK_SECRET` | Secreto de firma del webhook (`whsec_…`) | Stripe Dashboard → Developers → Webhooks (ver §4) |
@@ -81,24 +81,16 @@ Sin estas variables, el sitio en producción responde "checkout no configurado" 
 3. **Generate** / crea un token nuevo, cópialo (solo se muestra una vez).
 4. Pégalo en Vercel como `PRINTIFY_API_TOKEN` (paso 3.3). **Nunca lo pegues en el chat.**
 
-### 3.2 ID de la tienda
-En una terminal con el token:
-```bash
-PRINTIFY_API_TOKEN=tu_token node scripts/sync-printify-catalog.mjs --list-shops
-```
-Muestra las tiendas con su ID. La de PADOGS es la de `padogs.printify.me`. Ese número va en `PRINTIFY_SHOP_ID`.
+### 3.2 ID de la tienda — automático, nada que hacer
+El servidor encuentra solo la tienda PADOGS con el token (`GET /v1/shops.json`). Solo si algún día la cuenta tuviera varias tiendas y eligiera mal, se puede fijar `PRINTIFY_SHOP_ID` en Vercel como override (el ID se ve con `PRINTIFY_API_TOKEN=tu_token node scripts/sync-printify-catalog.mjs --list-shops`).
 
 ### 3.3 Variables en Vercel
 1. **vercel.com** → proyecto **padogs** → **Settings** → **Environment Variables**.
 2. Agrega cada variable de la tabla (Production y Preview).
 3. **Deployments** → último despliegue → **Redeploy** para que tome las variables.
 
-### 3.4 Sincronizar variant IDs (una vez, y cada vez que cambien productos)
-```bash
-cd ~/workspace/padog-web/v1
-PRINTIFY_API_TOKEN=tu_token PRINTIFY_SHOP_ID=tu_id node scripts/sync-printify-catalog.mjs
-```
-Esto llena los `printifyVariants` en `api/_lib/catalog.js` con los IDs reales de cada talla. Luego se sube el archivo a la rama `padogs-v1` y Vercel redespliega solo.
+### 3.4 Variant IDs — automáticos, nada que hacer
+El servidor resuelve solo el variant ID de cada talla vía la API de Printify (y lo cachea en memoria). El script `scripts/sync-printify-catalog.mjs` ya no es necesario; queda como respaldo opcional por si algún día se quieren fijar los IDs en el código.
 
 ### 3.5 Webhook de Stripe
 1. **Stripe Dashboard** (cuenta Firepitwall LLC) → **Developers** → **Webhooks** → **Add endpoint**.
@@ -117,10 +109,11 @@ Además del logo/colores que ya manda el código en cada sesión:
 ## 4. Modo de prueba (antes de cobrar de verdad)
 
 1. En Stripe usa las **claves de prueba** (`sk_test_…` / `pk_test_…`) en Vercel (Preview) y crea el webhook de prueba apuntando a la URL de Preview.
-2. Pon `PRINTIFY_AUTO_PRODUCE=false` → las órdenes de prueba quedan en borrador en Printify (no se imprimen). Bórralas desde el panel de Printify al terminar.
+2. Deja `PRINTIFY_AUTO_PRODUCE` **sin poner** → las órdenes se crean en Printify pero quedan en **on-hold, sin imprimirse**. Bórralas desde el panel de Printify al terminar.
+   ⚠️ **Ojo con la aprobación automática de la tienda:** las tiendas nuevas de Printify traen aprobación automática (24 h) — una orden en on-hold puede mandarse sola a producción después de 24 h. Para control total: en Printify → tienda PADOGS → Settings → **Order approval** → poner **Manual**. Así ninguna orden se imprime sin que la mandemos (o sin que Roberto la apruebe en el panel).
 3. Compra de prueba con la tarjeta de Stripe `4242 4242 4242 4242`, cualquier fecha futura y CVC.
-4. Verifica: pago en Stripe (modo test) → orden creada en Printify (borrador) → página de éxito muestra el pedido → correo de confirmación (si Resend está activo).
-5. Al pasar a producción: claves `sk_live_…`, webhook live, `PRINTIFY_AUTO_PRODUCE=true`.
+4. Verifica: pago en Stripe (modo test) → orden creada en Printify (on-hold) → página de éxito muestra el pedido → correo de confirmación (si Resend está activo).
+5. Al pasar a producción: claves `sk_live_…`, webhook live, y `PRINTIFY_AUTO_PRODUCE=true` en Vercel (con Redeploy).
 
 **Local (sin claves):** el servidor de prueba responde tarifas mock ($4.99 / $12.99) y el flujo completo de carrito/checkout se puede recorrer en el navegador. El pago real solo funciona con claves de Stripe.
 
@@ -128,12 +121,13 @@ Además del logo/colores que ya manda el código en cada sesión:
 
 ## 5. Checklist de salida a producción
 
-- [ ] `PRINTIFY_API_TOKEN` y `PRINTIFY_SHOP_ID` en Vercel
-- [ ] `node scripts/sync-printify-catalog.mjs` corrido y `catalog.js` actualizado en la rama `padogs-v1`
-- [ ] `STRIPE_SECRET_KEY` (live, Firepitwall LLC) en Vercel
-- [ ] Webhook live creado en Stripe → `STRIPE_WEBHOOK_SECRET` en Vercel
+- [x] `PRINTIFY_API_TOKEN` en Vercel (el shop ID se resuelve solo; `PRINTIFY_SHOP_ID` no hace falta)
+- [x] Variant IDs resueltos solos vía API (sin script de sincronización)
+- [x] `STRIPE_SECRET_KEY` (live, Firepitwall LLC) en Vercel
+- [x] Webhook live creado en Stripe → `STRIPE_WEBHOOK_SECRET` en Vercel
 - [ ] Branding de Stripe configurado (logo dálmata, colores, nombre PADOGS)
-- [ ] Compra de prueba completa en modo test (orden borrador en Printify verificada)
+- [ ] Aprobación de órdenes de la tienda PADOGS en **Manual** (Printify → Settings → Order approval) para que nada se imprima solo
+- [ ] Compra de prueba completa (orden on-hold en Printify verificada, sin enviar a producción)
 - [ ] `PRINTIFY_AUTO_PRODUCE=true` y claves live
 - [ ] Compra real pequeña de verificación (ej. 1 camiseta) y reembolso si se quiere
 - [ ] Decisión de impuestos tomada (Stripe Tax sí/no) con el contador
@@ -148,4 +142,5 @@ Además del logo/colores que ya manda el código en cada sesión:
 - **Soporte al cliente:** los pedidos se ven en Printify (Orders) y en Stripe (Payments); se cruzan por el `external_id` (= ID de sesión de Stripe) o por el correo del cliente.
 - **Si una orden pagada no aparece en Printify:** revisar en Vercel → Functions → Logs el webhook de esa hora; Stripe reintenta solo. Último recurso: crear la orden a mano en Printify con los datos del pago en Stripe.
 - **Precios:** viven en `api/_lib/catalog.js` (servidor) y en `products.json`/`cart.js` (pantalla). Si cambian, cambiar en los tres y redesplegar.
-- **Nuevos diseños/colecciones:** agregar el diseño a `products.json` + `catalog.js` con su ID de Printify, correr el script de sincronización, desplegar.
+- **Nuevos diseños/colecciones:** agregar el diseño a `products.json` + `catalog.js` con su ID de Printify y desplegar (los variant IDs se resuelven solos).
+- **Pruebas del código:** `cd ~/workspace/padog-web/v1 && npm test` (29 pruebas: catálogo, resolvers de Printify con API simulada, handler de envío y webhook con firma real de Stripe). Deben estar todas en verde antes de subir cambios.
