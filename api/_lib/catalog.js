@@ -6,9 +6,11 @@
  *
  * printifyProductId: ID real del producto en la tienda Printify "PADOGS"
  *   (extraído de las URLs de products.json el 2026-12-01).
- * printifyVariants: mapa talla -> variant_id de Printify. Está en null hasta
- *   correr `node scripts/sync-printify-catalog.mjs` con PRINTIFY_API_TOKEN y
- *   PRINTIFY_SHOP_ID. El script reescribe este archivo con los IDs reales.
+ * printifyVariants: mapa talla -> variant_id de Printify. Puede quedar en
+ *   null: los variant IDs se resuelven en tiempo de ejecución vía la API de
+ *   Printify (ver attachVariantIds en _lib/printify.js). El script
+ *   scripts/sync-printify-catalog.mjs sigue existiendo como respaldo
+ *   opcional para fijarlos estáticamente.
  */
 
 export const SIZES = ["S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL"];
@@ -146,7 +148,7 @@ function badCart(message) {
   return err;
 }
 
-/** ¿Están sincronizados los variant IDs de Printify para este carrito? */
+/** ¿Tienen todos los items su variant ID de Printify (estático o resuelto)? */
 export function variantsReady(resolvedItems) {
   return resolvedItems.every((i) => i.printifyVariantId != null);
 }

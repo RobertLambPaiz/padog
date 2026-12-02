@@ -13,11 +13,12 @@
  * (Stripe reintenta por hasta 3 días).
  */
 import Stripe from "stripe";
-import { resolveCart, parseCartSummary, variantsReady } from "./_lib/catalog.js";
+import { resolveCart, parseCartSummary } from "./_lib/catalog.js";
 import {
   createOrder,
   sendToProduction,
   findOrderByExternalId,
+  attachVariantIds,
   SHIPPING_METHODS,
 } from "./_lib/printify.js";
 
@@ -134,10 +135,9 @@ export default async function handler(req, res) {
     const meta = session.metadata || {};
     const items = resolveCart(parseCartSummary(meta.cart));
     const address = JSON.parse(meta.address || "{}");
-    if (!variantsReady(items)) {
-      console.error("[webhook] Variant IDs de Printify sin sincronizar para la sesión", session.id);
-      return res.status(500).json({ error: "Catálogo sin sincronizar" });
-    }
+    // Variant IDs resueltos vía API (cacheados). Si falla, el catch devuelve
+    // 500 y Stripe reintenta el evento.
+    await attachVariantIds(items);
 
     // Idempotencia: si la orden ya existe, no crear otra.
     const existing = await findOrderByExternalId(session.id);
@@ -154,9 +154,22 @@ export default async function handler(req, res) {
       label: `PADOGS web ${session.id.slice(-8)}`,
     });
 
-    // Enviar a producción (se puede desactivar en pruebas con PRINTIFY_AUTO_PRODUCE=false)
-    if (process.env.PRINTIFY_AUTO_PRODUCE !== "false") {
+    // Producción: SOLO si PRINTIFY_AUTO_PRODUCE === "true" se manda la orden
+    // a producción automáticamente. Con la variable sin poner (o cualquier
+    // otro valor) la orden queda creada en Printify en estado on-hold y NO
+    // se imprime — comportamiento seguro para la primera prueba real.
+    // OJO: la tienda puede tener aprobación automática (24 h por defecto en
+    // tiendas nuevas) que la mande sola después; para control total, poner
+    // la aprobación de órdenes en Manual en Printify (ver FASE2-CHECKOUT.md).
+    const autoProduce = process.env.PRINTIFY_AUTO_PRODUCE === "true";
+    if (autoProduce) {
       await sendToProduction(order.id);
+      console.log("[webhook] Orden enviada a producción:", order.id);
+    } else {
+      console.log(
+        "[webhook] Orden creada en Printify SIN enviar a producción (PRINTIFY_AUTO_PRODUCE != 'true'):",
+        order.id
+      );
     }
 
     await sendConfirmationEmail({
@@ -167,7 +180,11 @@ export default async function handler(req, res) {
       totalCents: session.amount_total || 0,
     });
 
-    return res.status(200).json({ received: true, printify_order: order.id });
+    return res.status(200).json({
+      received: true,
+      printify_order: order.id,
+      sent_to_production: autoProduce,
+    });
   } catch (err) {
     console.error("[webhook] Error creando la orden en Printify:", err);
     // 500 → Stripe reintenta el evento. El external_id evita duplicados.

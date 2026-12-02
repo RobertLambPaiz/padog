@@ -3,13 +3,19 @@
  * Body: { items: [{slug, garment, size, qty}], address: {name, email, address1, address2?, city, state, zip, country} }
  * Responde: { rates: [{method, label_es, label_en, amount_cents}], mock?: true }
  *
- * Si faltan PRINTIFY_API_TOKEN / PRINTIFY_SHOP_ID o los variant IDs no están
- * sincronizados, responde con tarifas de prueba (mock) SOLO fuera de
+ * Solo necesita PRINTIFY_API_TOKEN: el shop ID y los variant IDs se
+ * resuelven solos vía la API de Printify (ver _lib/printify.js).
+ * Sin token responde con tarifas de prueba (mock) SOLO fuera de
  * producción para poder probar el flujo localmente. En producción sin
- * configuración devuelve 503 con mensaje claro.
+ * token devuelve 503 con mensaje claro.
  */
-import { resolveCart, variantsReady } from "./_lib/catalog.js";
-import { calculateShipping, SHIPPING_LABELS } from "./_lib/printify.js";
+import { resolveCart } from "./_lib/catalog.js";
+import {
+  calculateShipping,
+  attachVariantIds,
+  isPrintifyConfigured,
+  SHIPPING_LABELS,
+} from "./_lib/printify.js";
 
 function toPrintifyAddress(address) {
   const parts = String(address.name || "").trim().split(/\s+/);
@@ -48,9 +54,9 @@ export default async function handler(req, res) {
     if (addrErr) return res.status(400).json({ error: addrErr });
 
     const resolved = resolveCart(items);
-    const configured = Boolean(process.env.PRINTIFY_API_TOKEN && process.env.PRINTIFY_SHOP_ID);
+    const configured = isPrintifyConfigured();
 
-    if (!configured || !variantsReady(resolved)) {
+    if (!configured) {
       if (process.env.VERCEL_ENV === "production") {
         return res.status(503).json({
           error: "El checkout todavía no está configurado. Escríbenos a padogsclub@gmail.com.",
@@ -66,6 +72,9 @@ export default async function handler(req, res) {
         ],
       });
     }
+
+    // Variant IDs resueltos vía API (cacheados en memoria).
+    await attachVariantIds(resolved);
 
     const rates = await calculateShipping({
       lineItems: resolved,

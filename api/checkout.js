@@ -9,8 +9,13 @@
  * una tarifa real de Printify (o con las tarifas mock en modo prueba).
  */
 import Stripe from "stripe";
-import { resolveCart, variantsReady, cartSummary, GARMENT_NAMES } from "./_lib/catalog.js";
-import { calculateShipping, SHIPPING_LABELS } from "./_lib/printify.js";
+import { resolveCart, cartSummary, GARMENT_NAMES } from "./_lib/catalog.js";
+import {
+  calculateShipping,
+  attachVariantIds,
+  isPrintifyConfigured,
+  SHIPPING_LABELS,
+} from "./_lib/printify.js";
 
 const SITE_URL = process.env.SITE_URL || "https://padogsclub.com";
 
@@ -55,12 +60,14 @@ export default async function handler(req, res) {
     }
 
     const resolved = resolveCart(items);
-    const configured = Boolean(process.env.PRINTIFY_API_TOKEN && process.env.PRINTIFY_SHOP_ID);
+    const configured = isPrintifyConfigured();
     const isProd = process.env.VERCEL_ENV === "production";
 
     // --- Validar el envío contra Printify (nunca confiar en el navegador) ---
     let shippingCents;
-    if (configured && variantsReady(resolved)) {
+    if (configured) {
+      // Variant IDs resueltos vía API (cacheados en memoria).
+      await attachVariantIds(resolved);
       const rates = await calculateShipping({
         lineItems: resolved,
         addressTo: toPrintifyAddress(address),
