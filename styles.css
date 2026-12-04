@@ -148,7 +148,7 @@ a { color: inherit; text-decoration: none; }
 .card-hook { font-weight: 800; font-size: 1.02rem; line-height: 1.25; }
 .card-name { font-weight: 600; color: var(--text); font-size: .95rem; }
 .card-credit { color: var(--muted); font-size: .82rem; }
-.card-price { color: var(--muted); font-size: .88rem; margin-top: 4px; }
+.card-price { color: var(--text); font-weight: 700; font-size: .98rem; margin-top: 6px; }
 .card-actions { display: flex; flex-direction: column; gap: 8px; margin-top: auto; padding-top: 12px; }
 .card-actions .btn { padding: 11px 10px; font-size: .9rem; }
 .card-detail-link {
@@ -158,6 +158,22 @@ a { color: inherit; text-decoration: none; }
 }
 .card-detail-link:hover { color: var(--text); }
 .grid-note { text-align: center; color: var(--muted); margin-top: 30px; font-size: .95rem; }
+
+/* ===== Filtro de prenda (camisetas / hoodies) ===== */
+.garment-filter {
+  display: flex; gap: 6px; justify-content: center;
+  max-width: 440px; margin: 0 auto 28px;
+  background: var(--card); border: 1px solid var(--line);
+  border-radius: 999px; padding: 5px;
+}
+.filter-pill {
+  flex: 1; padding: 12px 10px; border-radius: 999px; cursor: pointer;
+  background: transparent; color: var(--muted); border: none;
+  font: inherit; font-weight: 800; font-size: .98rem;
+  transition: background .2s, color .2s;
+}
+.filter-pill:hover { color: var(--text); }
+.filter-pill.active { background: var(--accent); color: #fff; }
 
 /* ===== Votación ===== */
 .vote-grid {

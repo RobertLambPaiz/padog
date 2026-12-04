@@ -38,6 +38,14 @@
       modal_note: "Pago seguro con Stripe. Producción bajo pedido con Printify.",
       buy_tee: "Camiseta $27.99",
       buy_hoodie: "Hoodie $49.99",
+      filter_tee: "Camisetas",
+      filter_hoodie: "Hoodies",
+      buy_btn_tee: "Comprar camiseta · $27.99",
+      buy_btn_hoodie: "Comprar hoodie · $49.99",
+      garment_tee: "Camiseta",
+      garment_hoodie: "Hoodie",
+      price_tee: "$27.99",
+      price_hoodie: "$49.99",
       view_detail: "Ver la historia",
       price_line: "Camiseta $27.99 · Hoodie $49.99",
       vote_thanks: "¡Voto registrado! Gracias por decidir la próxima colección. 🐾",
@@ -84,6 +92,14 @@
       modal_note: "Secure payment with Stripe. Made to order with Printify.",
       buy_tee: "Tee $27.99",
       buy_hoodie: "Hoodie $49.99",
+      filter_tee: "Tees",
+      filter_hoodie: "Hoodies",
+      buy_btn_tee: "Buy tee · $27.99",
+      buy_btn_hoodie: "Buy hoodie · $49.99",
+      garment_tee: "Tee",
+      garment_hoodie: "Hoodie",
+      price_tee: "$27.99",
+      price_hoodie: "$49.99",
       view_detail: "Read the story",
       price_line: "Tee $27.99 · Hoodie $49.99",
       vote_thanks: "Vote saved! Thanks for deciding the next collection. 🐾",
@@ -100,6 +116,7 @@
   var lang = localStorage.getItem("padogs-lang") || "es";
   var products = [];
   var currentProduct = null;
+  var gridGarment = "tee"; /* prenda elegida en el filtro de la grilla */
 
   function t(key) { return (T[lang] && T[lang][key]) || T.es[key] || key; }
   function field(p, base) { return p[base + "_" + lang] || p[base + "_es"]; }
@@ -122,6 +139,11 @@
   }
 
   /* ===== Grilla ===== */
+  function cardImage(p) {
+    if (gridGarment === "hoodie") return p.hoodie_back || p.hoodie_front || p.tee_back;
+    return p.tee_back;
+  }
+
   function renderGrid() {
     var grid = document.getElementById("productGrid");
     grid.innerHTML = "";
@@ -130,16 +152,15 @@
       card.className = "card";
       card.innerHTML =
         '<div class="card-media" data-open="' + p.slug + '">' +
-          '<img src="' + p.tee_back + '" alt="' + field(p, "name") + '" loading="lazy">' +
+          '<img src="' + cardImage(p) + '" alt="' + field(p, "name") + '" loading="lazy">' +
         "</div>" +
         '<div class="card-body">' +
           '<p class="card-hook">' + field(p, "hook") + "</p>" +
           '<p class="card-name">' + field(p, "name") + "</p>" +
           '<p class="card-credit">' + artistName(p) + " · " + p.year + "</p>" +
-          '<p class="card-price">' + t("price_line") + "</p>" +
+          '<p class="card-price">' + t("garment_" + gridGarment) + " · " + t("price_" + gridGarment) + "</p>" +
           '<div class="card-actions">' +
-            '<button class="btn btn-primary" type="button" data-buy="' + p.slug + '" data-garment="tee">' + t("buy_tee") + "</button>" +
-            '<button class="btn btn-ghost" type="button" data-buy="' + p.slug + '" data-garment="hoodie">' + t("buy_hoodie") + "</button>" +
+            '<button class="btn btn-primary" type="button" data-buy="' + p.slug + '" data-garment="' + gridGarment + '">' + t("buy_btn_" + gridGarment) + "</button>" +
             '<button class="card-detail-link" type="button" data-open="' + p.slug + '">' + t("view_detail") + "</button>" +
           "</div>" +
         "</div>";
@@ -149,7 +170,7 @@
       el.addEventListener("click", function () {
         var slug = el.getAttribute("data-open");
         var p = products.filter(function (x) { return x.slug === slug; })[0];
-        if (p) openModal(p);
+        if (p) openModal(p, gridGarment);
       });
     });
     grid.querySelectorAll("[data-buy]").forEach(function (el) {
@@ -157,6 +178,20 @@
         var slug = el.getAttribute("data-buy");
         var p = products.filter(function (x) { return x.slug === slug; })[0];
         if (p) openModal(p, el.getAttribute("data-garment"));
+      });
+    });
+  }
+
+  /* ===== Filtro de prenda (camisetas / hoodies) ===== */
+  var garmentFilter = document.getElementById("garmentFilter");
+  if (garmentFilter) {
+    garmentFilter.querySelectorAll(".filter-pill").forEach(function (b) {
+      b.addEventListener("click", function () {
+        gridGarment = b.getAttribute("data-filter") === "hoodie" ? "hoodie" : "tee";
+        garmentFilter.querySelectorAll(".filter-pill").forEach(function (x) {
+          x.classList.toggle("active", x === b);
+        });
+        renderGrid();
       });
     });
   }
