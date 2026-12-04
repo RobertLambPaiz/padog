@@ -13,7 +13,7 @@
       col_kicker: "Colección 01",
       col_title: "Japón",
       col_sub: "Grabados ukiyo-e de hace 200 años, de maestros como Hokusai, Hiroshige y Kuniyoshi, impresos en grande en tu espalda. El dálmata va pequeño, sobre el corazón.",
-      col_note: "Camiseta $27.99 · Hoodie $49.99 · Tallas S a 5XL · Pago seguro con Stripe, sin salir de PADOGS.",
+      col_note: "Tallas S a 5XL · Pago seguro con Stripe, sin salir de PADOGS.",
       next_kicker: "Tú decides",
       next_title: "Japón fue la primera. ¿Cuál sigue?",
       next_sub: "PADOGS hace una colección por civilización antigua. Vota por la siguiente: la más votada es la próxima colección.",
@@ -46,6 +46,8 @@
       garment_hoodie: "Hoodie",
       price_tee: "$27.99",
       price_hoodie: "$49.99",
+      price_from: "Desde $27.99",
+      choose_garment: "Elegir prenda",
       view_detail: "Ver la historia",
       price_line: "Camiseta $27.99 · Hoodie $49.99",
       vote_thanks: "¡Voto registrado! Gracias por decidir la próxima colección. 🐾",
@@ -67,7 +69,7 @@
       col_kicker: "Collection 01",
       col_title: "Japan",
       col_sub: "200-year-old ukiyo-e prints by masters like Hokusai, Hiroshige and Kuniyoshi, printed large on your back. The Dalmatian goes small, over your heart.",
-      col_note: "Tee $27.99 · Hoodie $49.99 · Sizes S to 5XL · Secure payment with Stripe, without leaving PADOGS.",
+      col_note: "Sizes S to 5XL · Secure payment with Stripe, without leaving PADOGS.",
       next_kicker: "You decide",
       next_title: "Japan was the first. What's next?",
       next_sub: "PADOGS makes one collection per ancient civilization. Vote for the next one: the most voted becomes the next collection.",
@@ -100,6 +102,8 @@
       garment_hoodie: "Hoodie",
       price_tee: "$27.99",
       price_hoodie: "$49.99",
+      price_from: "From $27.99",
+      choose_garment: "Choose garment",
       view_detail: "Read the story",
       price_line: "Tee $27.99 · Hoodie $49.99",
       vote_thanks: "Vote saved! Thanks for deciding the next collection. 🐾",
@@ -116,7 +120,6 @@
   var lang = localStorage.getItem("padogs-lang") || "es";
   var products = [];
   var currentProduct = null;
-  var gridGarment = "tee"; /* prenda elegida en el filtro de la grilla */
 
   function t(key) { return (T[lang] && T[lang][key]) || T.es[key] || key; }
   function field(p, base) { return p[base + "_" + lang] || p[base + "_es"]; }
@@ -138,12 +141,7 @@
     window.dispatchEvent(new CustomEvent("padogs:lang", { detail: lang }));
   }
 
-  /* ===== Grilla ===== */
-  function cardImage(p) {
-    if (gridGarment === "hoodie") return p.hoodie_back || p.hoodie_front || p.tee_back;
-    return p.tee_back;
-  }
-
+  /* ===== Grilla: la obra primero; la prenda se elige adentro del producto ===== */
   function renderGrid() {
     var grid = document.getElementById("productGrid");
     grid.innerHTML = "";
@@ -152,15 +150,15 @@
       card.className = "card";
       card.innerHTML =
         '<div class="card-media" data-open="' + p.slug + '">' +
-          '<img src="' + cardImage(p) + '" alt="' + field(p, "name") + '" loading="lazy">' +
+          '<img src="' + p.art + '" alt="' + field(p, "name") + '" loading="lazy">' +
         "</div>" +
         '<div class="card-body">' +
           '<p class="card-hook">' + field(p, "hook") + "</p>" +
           '<p class="card-name">' + field(p, "name") + "</p>" +
           '<p class="card-credit">' + artistName(p) + " · " + p.year + "</p>" +
-          '<p class="card-price">' + t("garment_" + gridGarment) + " · " + t("price_" + gridGarment) + "</p>" +
+          '<p class="card-price">' + t("price_from") + "</p>" +
           '<div class="card-actions">' +
-            '<button class="btn btn-primary" type="button" data-buy="' + p.slug + '" data-garment="' + gridGarment + '">' + t("buy_btn_" + gridGarment) + "</button>" +
+            '<button class="btn btn-primary" type="button" data-open="' + p.slug + '">' + t("choose_garment") + "</button>" +
             '<button class="card-detail-link" type="button" data-open="' + p.slug + '">' + t("view_detail") + "</button>" +
           "</div>" +
         "</div>";
@@ -170,28 +168,7 @@
       el.addEventListener("click", function () {
         var slug = el.getAttribute("data-open");
         var p = products.filter(function (x) { return x.slug === slug; })[0];
-        if (p) openModal(p, gridGarment);
-      });
-    });
-    grid.querySelectorAll("[data-buy]").forEach(function (el) {
-      el.addEventListener("click", function () {
-        var slug = el.getAttribute("data-buy");
-        var p = products.filter(function (x) { return x.slug === slug; })[0];
-        if (p) openModal(p, el.getAttribute("data-garment"));
-      });
-    });
-  }
-
-  /* ===== Filtro de prenda (camisetas / hoodies) ===== */
-  var garmentFilter = document.getElementById("garmentFilter");
-  if (garmentFilter) {
-    garmentFilter.querySelectorAll(".filter-pill").forEach(function (b) {
-      b.addEventListener("click", function () {
-        gridGarment = b.getAttribute("data-filter") === "hoodie" ? "hoodie" : "tee";
-        garmentFilter.querySelectorAll(".filter-pill").forEach(function (x) {
-          x.classList.toggle("active", x === b);
-        });
-        renderGrid();
+        if (p) openModal(p);
       });
     });
   }
@@ -202,25 +179,28 @@
   var modalThumbs = document.getElementById("modalThumbs");
 
   function modalImages(p) {
-    /* Galería separada por prenda: solo las fotos de la prenda elegida + la obra */
+    /* La obra primero; después solo las fotos de la prenda elegida */
     var back = modalGarment === "hoodie" ? (p.hoodie_back || p.hoodie_front) : p.tee_back;
     var front = modalGarment === "hoodie" ? p.hoodie_front : p.tee_front;
-    var imgs = [{ src: back, label: t("thumb_" + modalGarment + "_back") }];
+    var imgs = [
+      { src: p.art, label: t("thumb_art") },
+      { src: back, label: t("thumb_" + modalGarment + "_back") }
+    ];
     if (front && front !== back) imgs.push({ src: front, label: t("thumb_" + modalGarment + "_front") });
-    imgs.push({ src: p.art, label: t("thumb_art") });
     return imgs;
   }
 
-  function renderModalGallery(p) {
+  function renderModalGallery(p, garmentFirst) {
     var imgs = modalImages(p);
-    modalImg.src = imgs[0].src;
+    var main = garmentFirst ? 1 : 0;
+    modalImg.src = imgs[main].src;
     modalImg.alt = field(p, "name");
     modalThumbs.innerHTML = "";
     imgs.forEach(function (im, i) {
       var b = document.createElement("button");
       b.type = "button";
       b.title = im.label;
-      if (i === 0) b.className = "active";
+      if (i === main) b.className = "active";
       b.innerHTML = '<img src="' + im.src + '" alt="' + im.label + '">';
       b.addEventListener("click", function () {
         modalImg.src = im.src;
@@ -251,7 +231,7 @@
         toggle.querySelectorAll(".garment-pill").forEach(function (x) {
           x.classList.toggle("active", x.getAttribute("data-garment") === g);
         });
-        renderModalGallery(p);
+        renderModalGallery(p, true);
       };
     });
 
@@ -280,7 +260,7 @@
       closeModal();
     };
 
-    renderModalGallery(p);
+    renderModalGallery(p, false);
   }
 
   function openModal(p, garment) {
