@@ -202,14 +202,33 @@
   var modalThumbs = document.getElementById("modalThumbs");
 
   function modalImages(p) {
-    var imgs = [
-      { src: p.art, label: t("thumb_art") },
-      { src: p.tee_back, label: t("thumb_tee_back") },
-      { src: p.tee_front, label: t("thumb_tee_front") }
-    ];
-    if (p.hoodie_back) imgs.push({ src: p.hoodie_back, label: t("thumb_hoodie_back") });
-    if (p.hoodie_front) imgs.push({ src: p.hoodie_front, label: t("thumb_hoodie_front") });
+    /* Galería separada por prenda: solo las fotos de la prenda elegida + la obra */
+    var back = modalGarment === "hoodie" ? (p.hoodie_back || p.hoodie_front) : p.tee_back;
+    var front = modalGarment === "hoodie" ? p.hoodie_front : p.tee_front;
+    var imgs = [{ src: back, label: t("thumb_" + modalGarment + "_back") }];
+    if (front && front !== back) imgs.push({ src: front, label: t("thumb_" + modalGarment + "_front") });
+    imgs.push({ src: p.art, label: t("thumb_art") });
     return imgs;
+  }
+
+  function renderModalGallery(p) {
+    var imgs = modalImages(p);
+    modalImg.src = imgs[0].src;
+    modalImg.alt = field(p, "name");
+    modalThumbs.innerHTML = "";
+    imgs.forEach(function (im, i) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.title = im.label;
+      if (i === 0) b.className = "active";
+      b.innerHTML = '<img src="' + im.src + '" alt="' + im.label + '">';
+      b.addEventListener("click", function () {
+        modalImg.src = im.src;
+        modalThumbs.querySelectorAll("button").forEach(function (x) { x.classList.remove("active"); });
+        b.classList.add("active");
+      });
+      modalThumbs.appendChild(b);
+    });
   }
 
   var modalGarment = "tee";
@@ -232,6 +251,7 @@
         toggle.querySelectorAll(".garment-pill").forEach(function (x) {
           x.classList.toggle("active", x.getAttribute("data-garment") === g);
         });
+        renderModalGallery(p);
       };
     });
 
@@ -260,23 +280,7 @@
       closeModal();
     };
 
-    var imgs = modalImages(p);
-    modalImg.src = imgs[0].src;
-    modalImg.alt = field(p, "name");
-    modalThumbs.innerHTML = "";
-    imgs.forEach(function (im, i) {
-      var b = document.createElement("button");
-      b.type = "button";
-      b.title = im.label;
-      if (i === 0) b.className = "active";
-      b.innerHTML = '<img src="' + im.src + '" alt="' + im.label + '">';
-      b.addEventListener("click", function () {
-        modalImg.src = im.src;
-        modalThumbs.querySelectorAll("button").forEach(function (x) { x.classList.remove("active"); });
-        b.classList.add("active");
-      });
-      modalThumbs.appendChild(b);
-    });
+    renderModalGallery(p);
   }
 
   function openModal(p, garment) {
