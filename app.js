@@ -57,7 +57,10 @@
       thumb_tee_back: "Camiseta espalda",
       thumb_tee_front: "Camiseta frente",
       thumb_hoodie_back: "Hoodie espalda",
-      thumb_hoodie_front: "Hoodie frente"
+      thumb_hoodie_front: "Hoodie frente",
+      thumb_folded: "Doblada",
+      thumb_folded2: "Doblada 2",
+      thumb_sizechart: "Tabla de tallas"
     },
     en: {
       nav_collection: "Japan Collection",
@@ -113,7 +116,10 @@
       thumb_tee_back: "Tee back",
       thumb_tee_front: "Tee front",
       thumb_hoodie_back: "Hoodie back",
-      thumb_hoodie_front: "Hoodie front"
+      thumb_hoodie_front: "Hoodie front",
+      thumb_folded: "Folded",
+      thumb_folded2: "Folded 2",
+      thumb_sizechart: "Size chart"
     }
   };
 
@@ -180,13 +186,17 @@
 
   function modalImages(p) {
     /* La obra primero; después solo las fotos de la prenda elegida */
-    var back = modalGarment === "hoodie" ? (p.hoodie_back || p.hoodie_front) : p.tee_back;
-    var front = modalGarment === "hoodie" ? p.hoodie_front : p.tee_front;
+    var g = modalGarment;
+    var back = g === "hoodie" ? (p.hoodie_back || p.hoodie_front) : p.tee_back;
+    var front = g === "hoodie" ? p.hoodie_front : p.tee_front;
     var imgs = [
       { src: p.art, label: t("thumb_art") },
-      { src: back, label: t("thumb_" + modalGarment + "_back") }
+      { src: back, label: t("thumb_" + g + "_back") }
     ];
-    if (front && front !== back) imgs.push({ src: front, label: t("thumb_" + modalGarment + "_front") });
+    if (front && front !== back) imgs.push({ src: front, label: t("thumb_" + g + "_front") });
+    if (p[g + "_folded"]) imgs.push({ src: p[g + "_folded"], label: t("thumb_folded") });
+    if (p[g + "_folded2"]) imgs.push({ src: p[g + "_folded2"], label: t("thumb_folded2") });
+    if (p[g + "_sizechart"]) imgs.push({ src: p[g + "_sizechart"], label: t("thumb_sizechart") });
     return imgs;
   }
 
